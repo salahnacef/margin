@@ -1,0 +1,332 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { createAuthClient } from "better-auth/react";
+import {
+  LogOut,
+  ArrowRight,
+  NotebookPen,
+  BookOpen,
+  Bookmark,
+  LibraryBig,
+} from "lucide-react";
+import { inspect, progress, start, type Study } from "../lib/study";
+import { download } from "../lib/files";
+import { Home } from "./home";
+import { Round } from "./round";
+import { Library } from "./library";
+import { Missed, Revise } from "./revise";
+import type { Controls, Screen } from "./ui";
+
+const screens = {
+  Practice: NotebookPen,
+  Revise: BookOpen,
+  Missed: Bookmark,
+  Library: LibraryBig,
+};
+type Snapshot = { revision: number; study: Study };
+type Props = {
+  initial: Snapshot;
+  mode: "sample" | "local" | "cloud";
+  signedIn: boolean;
+  available: boolean;
+  authError: boolean;
+};
+
+export function Studio({
+  initial,
+  mode,
+  signedIn,
+  available,
+  authError,
+}: Props) {
+  const [s, set] = useState(initial.study);
+  const [screen, navigate] = useState<Screen>("Practice");
+  const [board, select] = useState<string[]>([]);
+  const [error, warn] = useState("");
+  const [pending, saving] = useState(false);
+  const [loginError, loginFail] = useState(authError);
+  const revision = useRef(initial.revision);
+  const waiting = useRef<Study | null>(null);
+  const busy = useRef(false);
+  const sample = mode === "sample",
+    cloud = mode === "cloud";
+  const cacheKey = "margin-" + mode + "-1";
+  const storage = () => (sample ? sessionStorage : localStorage);
+  const main = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!cloud) {
+      try {
+        const saved = storage().getItem(cacheKey);
+        if (saved) set(inspect(JSON.parse(saved)));
+      } catch {
+        warn("Could not read the notebook stored in this browser.");
+      }
+    }
+    function visit() {
+      const [tab, ...args] = location.hash.slice(1).split("/");
+      navigate(
+        tab === "Session" || Object.hasOwn(screens, tab)
+          ? (tab as Screen)
+          : "Practice",
+      );
+      select(args);
+    }
+    visit();
+    async function refresh() {
+      if (!cloud || busy.current || waiting.current) return;
+      try {
+        const res = await fetch("/api/study", { cache: "no-store" });
+        if (!res.ok) throw Error();
+        const newer = (await res.json()) as Snapshot;
+        if (
+          newer.revision > revision.current &&
+          !busy.current &&
+          !waiting.current
+        ) {
+          revision.current = newer.revision;
+          set(newer.study);
+        }
+      } catch {
+        warn(
+          "Could not refresh progress. Check your connection or sign in again.",
+        );
+      }
+    }
+    const guard = (e: BeforeUnloadEvent) => {
+      if (busy.current || waiting.current) {
+        e.preventDefault();
+        e.returnValue = true;
+      }
+    };
+    window.addEventListener("hashchange", visit);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("beforeunload", guard);
+    return () => {
+      window.removeEventListener("hashchange", visit);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("beforeunload", guard);
+    };
+  }, [cloud, cacheKey]);
+  async function flush() {
+    if (busy.current) return;
+    busy.current = true;
+    saving(true);
+    try {
+      while (waiting.current) {
+        const value: Study = waiting.current;
+        const response = await fetch("/api/study", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ study: value, revision: revision.current }),
+        });
+        if (!response.ok) {
+          warn(
+            response.status === 409
+              ? "Another device saved changes. Back up this copy or reload the latest version."
+              : response.status === 413
+                ? "Library exceeds the sync limit. Download a backup."
+                : "Changes are not synced. Retry or back up this copy.",
+          );
+          return;
+        }
+        revision.current = (await response.json()).revision;
+        if (waiting.current === value) waiting.current = null;
+      }
+      warn("");
+    } catch {
+      warn("Changes are not synced. Check your connection and retry.");
+    } finally {
+      busy.current = false;
+      saving(false);
+    }
+  }
+  function update(value: Study) {
+    set(value);
+    if (cloud) {
+      waiting.current = value;
+      void flush();
+    } else
+      try {
+        storage().setItem(cacheKey, JSON.stringify(value));
+        warn("");
+      } catch {
+        warn(
+          "Browser storage is full or unavailable. Download a backup before leaving.",
+        );
+      }
+  }
+  const go: Controls["go"] = (screen, pack, card) => {
+    location.hash = [screen, pack, card].filter(Boolean).join("/");
+    navigate(screen);
+    select([pack ?? "", card ?? ""]);
+    if (screen !== "Revise" || !pack) {
+      window.scrollTo(0, 0);
+      main.current?.focus({ preventScroll: true });
+    }
+  };
+  const launch: Controls["launch"] = (items, mode) => {
+    if (
+      s.run &&
+      s.run.phase !== "summary" &&
+      !confirm(
+        "Replace your paused session? Completed answers stay in your history.",
+      )
+    )
+      return;
+    update({ ...s, run: start(mode, items) });
+    go("Session");
+  };
+  async function account() {
+    try {
+      const auth = createAuthClient();
+      if (signedIn) {
+        const r = await auth.signOut();
+        if (r.error) throw Error();
+        location.assign("/");
+      } else {
+        const r = await auth.signIn.social({
+          provider: "google",
+          callbackURL: "/",
+          errorCallbackURL: "/?error=1",
+        });
+        if (r.error) throw Error();
+      }
+    } catch {
+      loginFail(true);
+    }
+  }
+  const controls = { s, update, go, launch };
+  const missed = [...progress(s).values()].filter((p) => p.weak).length;
+  const tab: Screen = !s.packs.length
+    ? "Library"
+    : screen === "Session" && !s.run
+      ? "Practice"
+      : screen;
+  return (
+    <>
+      <header>
+        <div className="wrap mast">
+          <a className="brand" aria-label="Margin home" href="#Practice">
+            <svg viewBox="0 0 34 36" width="32" height="34" aria-hidden>
+              <path
+                fill="currentColor"
+                d="M2 5 10 2v28l-8 3zm11-1 8 3v26l-8-3zm11 3 8-4v26l-8 4z"
+              />
+            </svg>
+            Margin
+          </a>
+          <nav>
+            {(Object.keys(screens) as (keyof typeof screens)[]).map((name) => {
+              const Icon = screens[name];
+              return (
+                <button
+                  type="button"
+                  key={name}
+                  onClick={() => go(name)}
+                  aria-current={
+                    (tab === "Session" ? "Practice" : tab) === name
+                      ? "page"
+                      : undefined
+                  }
+                  disabled={!s.packs.length && name !== "Library"}
+                >
+                  <Icon />
+                  {name}
+                  {name === "Missed" && missed > 0 && <b>{missed}</b>}
+                </button>
+              );
+            })}
+          </nav>
+          <div className="account">
+            <small role="status">
+              {sample
+                ? "Sample session"
+                : cloud
+                  ? pending
+                    ? "Saving…"
+                    : error
+                      ? "Unsynced"
+                      : "Synced"
+                  : "This browser"}
+            </small>
+            {sample && (signedIn || !available) ? (
+              <a href={signedIn ? "/" : "/?local=1"}>
+                My notebook <ArrowRight />
+              </a>
+            ) : !available ? (
+              <a href="/">Try sample</a>
+            ) : (
+              <button type="button" disabled={pending} onClick={account}>
+                {signedIn ? (
+                  <>
+                    <LogOut />
+                    Sign out
+                  </>
+                ) : (
+                  "Sign in with Google"
+                )}
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+      <main ref={main} tabIndex={-1} className="wrap">
+        {loginError && (
+          <p role="alert" className="error">
+            Sign-in failed. Use the verified owner account.
+          </p>
+        )}
+        {error && (
+          <div className="actions error" role="alert">
+            {error}
+            <button type="button" onClick={() => update(s)}>
+              Retry
+            </button>
+            <button
+              type="button"
+              onClick={() => download("margin-unsaved.json", JSON.stringify(s))}
+            >
+              Backup
+            </button>
+            <button type="button" onClick={() => location.reload()}>
+              Reload
+            </button>
+          </div>
+        )}
+        {tab === "Practice" && <Home {...controls} />}
+        {tab === "Session" && s.run && <Round {...controls} />}
+        {tab === "Revise" && (
+          <Revise {...controls} packId={board[0]} cardId={board[1]} />
+        )}
+        {tab === "Missed" && <Missed {...controls} />}
+        {tab === "Library" && <Library {...controls} />}
+      </main>
+      <footer className="wrap">
+        {sample ? (
+          <>
+            <span>Sample notebook. Changes stay in this tab.</span>
+            <button
+              type="button"
+              onClick={() => {
+                if (
+                  confirm("Reset all sample progress and imports in this tab?")
+                ) {
+                  storage().removeItem(cacheKey);
+                  location.assign("/?sample=1");
+                }
+              }}
+            >
+              Reset sample
+            </button>
+          </>
+        ) : cloud ? (
+          <a href="/?sample=1">Try sample lessons</a>
+        ) : (
+          <span>
+            Saved on this device only. Download a backup to move your notebook.
+          </span>
+        )}
+      </footer>
+    </>
+  );
+}
