@@ -1,6 +1,6 @@
 import { Pool } from "pg";
 import { betterAuth } from "better-auth";
-import { drizzle } from "drizzle-orm/node-postgres";
+import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { and, eq } from "drizzle-orm";
 import { fresh, inspect, type Study } from "./study";
@@ -79,11 +79,11 @@ export async function identity(headers: Headers) {
   const session = await server().auth.api.getSession({ headers });
   return session && owner(session.user) ? session.user.id : null;
 }
-export async function loadStudy(owner: string) {
-  const [row] = await server()
-    .db.select()
-    .from(table)
-    .where(eq(table.owner, owner));
+export async function loadStudy(
+  owner: string,
+  db: NodePgDatabase = server().db,
+) {
+  const [row] = await db.select().from(table).where(eq(table.owner, owner));
   return {
     revision: row?.revision ?? 0,
     study: row ? inspect(row.content) : fresh(),
@@ -93,8 +93,8 @@ export async function saveStudy(
   owner: string,
   revision: number,
   content: Study,
+  db: NodePgDatabase = server().db,
 ) {
-  const db = server().db;
   const next = revision + 1;
   const fields = { revision: next, content, updatedAt: new Date() };
   const rows =

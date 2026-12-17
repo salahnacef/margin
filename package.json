@@ -37,6 +37,7 @@
     "check": "tsc --noEmit",
     "test": "vitest run tests",
     "e2e": "playwright test",
-    "db:setup": "node --env-file=.env.local scripts/setup.mjs"
+    "db:setup": "node --env-file=.env.local scripts/setup.mjs",
+    "db:test": "node --env-file=.env.local node_modules/vitest/vitest.mjs run integration/neon.spec.ts"
   }
 }
