@@ -35,7 +35,7 @@ function Prompt({ text, label }: { text: string; label: string }) {
     </details>
   );
 }
-type Preview = { restore: Study } | { pack: Pack; library: Pack[] };
+type Preview = { restore: Study } | { pack: Pack };
 export function Library({ s, update, go }: Controls) {
   const [preview, setPreview] = useState<Preview>();
   const [error, setError] = useState("");
@@ -56,7 +56,7 @@ export function Library({ s, update, go }: Controls) {
       const library = addPack(s.packs, pack);
       if (new Blob([JSON.stringify({ ...s, packs: library })]).size > 3900000)
         throw Error("This import would exceed the sync limit.");
-      setPreview({ pack, library });
+      setPreview({ pack });
     } catch (e) {
       setError(
         e instanceof SyntaxError
@@ -80,7 +80,16 @@ export function Library({ s, update, go }: Controls) {
         return;
       update(preview.restore);
     } else {
-      const { pack, library } = preview;
+      const { pack } = preview;
+      // Another device may have updated the library while the preview was open.
+      let library: Pack[];
+      try {
+        library = addPack(s.packs, pack);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Preview has expired.");
+        setPreview(undefined);
+        return;
+      }
       update({
         ...s,
         packs: library,

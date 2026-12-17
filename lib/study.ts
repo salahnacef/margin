@@ -20,6 +20,8 @@ const run = z.strictObject({
   mode: z.enum(["practice", "quiz"]),
   phase: z.enum(["think", "reveal", "choose", "feedback", "summary"]),
   missed: z.array(id),
+  draft: indices.optional(),
+  guess: z.boolean().optional(),
 });
 export type Run = z.infer<typeof run>;
 const data = z.strictObject({
@@ -129,7 +131,7 @@ export function inspect(value: unknown) {
     )
       throw Error("Inconsistent session");
     if (phase !== "summary" && phase !== "feedback")
-      validate(items[answers.length], missed);
+      validate(items[answers.length], missed, s.run.draft);
   }
   return s;
 }
@@ -231,6 +233,12 @@ export function submit(
   return {
     ...s,
     history: [...s.history, record],
-    run: { ...r, answers: [...r.answers, record], phase: "feedback" },
+    run: {
+      ...r,
+      draft: [],
+      guess: false,
+      answers: [...r.answers, record],
+      phase: "feedback",
+    },
   };
 }

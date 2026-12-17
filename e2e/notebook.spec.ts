@@ -38,6 +38,15 @@ test("practice, pause, resume, multi-answer feedback, missed details and CSV", a
   await button(page, /More overlap/).click();
   await button(page, /Adding more documents/).click();
   await button(page, "I guessed").click();
+  await page.reload();
+  await expect(button(page, "I guessed")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(button(page, /Adding more documents/)).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await button(page, "Check answer").click();
   await expect(page.getByText("Correct (guessed)")).toBeVisible();
   await fits(page);
@@ -98,4 +107,38 @@ test("focused quiz finishes and reports results", async ({ page }) => {
   await button(page, "See results").click();
   await expect(page.getByText(/2 of 2 scenarios correct/)).toBeVisible();
   await fits(page);
+});
+test("browser notebook starts empty, keeps real imports isolated and validates map links", async ({
+  page,
+}) => {
+  await page.goto("/?local=1");
+  test.skip(
+    (await page.getByText("This browser", { exact: true }).count()) === 0,
+    "Google sign-in is configured",
+  );
+  await expect(page.getByText("0 lessons")).toBeVisible();
+  const file = page.locator("input[type=file]");
+  const pack = JSON.parse(await readFile("samples/cache.json", "utf8"));
+  pack.board = "map";
+  const send = () =>
+    file.setInputFiles({
+      name: "map.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(pack)),
+    });
+  pack.links[0].to = "unknown";
+  await send();
+  await expect(page.locator("main [role=alert]")).toContainText(
+    "Links must join",
+  );
+  pack.links[0].to = "cache";
+  await send();
+  await button(page, "Add to library").click();
+  await expect(page.locator(".diagram.map")).toBeVisible();
+  await page.locator(".edge").first().click();
+  await expect(page.locator(".notes h2")).toHaveText("Cache");
+  await page.reload();
+  await expect(page.locator(".notes h2")).toHaveText("Cache");
+  await page.goto("/?sample=1#Library");
+  await expect(page.getByText("3 lessons")).toBeVisible();
 });

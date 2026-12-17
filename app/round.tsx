@@ -1,15 +1,14 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { ArrowRight, Check, X, Eye, Flag, Pause, BookOpen } from "lucide-react";
 import { Tick, toggle, count, type Controls } from "./ui";
 import { correct, lookup, submit } from "../lib/study";
 export function Round({ s, go, update }: Controls) {
   const run = s.run!;
   const { phase, items, answers, missed, mode } = run;
-  const [selected, setSelected] = useState<number[]>([]);
+  const { draft: selected = [], guess = false } = run;
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [run.answers.length, phase]);
-  const [guess, setGuess] = useState(false);
   const feedback = phase === "feedback";
   const index = answers.length - Number(feedback || phase === "summary");
   const item = items[index];
@@ -185,7 +184,9 @@ export function Round({ s, go, update }: Controls) {
                 className="option"
                 aria-pressed={on}
                 key={i}
-                onClick={() => setSelected(multi ? toggle(selected, i) : [i])}
+                onClick={() =>
+                  modify({ draft: multi ? toggle(selected, i) : [i] })
+                }
               >
                 <Tick round={!multi} on={on} />
                 {option.text}
@@ -200,8 +201,6 @@ export function Round({ s, go, update }: Controls) {
                 disabled={!selected.length}
                 onClick={() => {
                   update(submit(s, selected, guess));
-                  setSelected([]);
-                  setGuess(false);
                 }}
               >
                 Check answer
@@ -209,7 +208,7 @@ export function Round({ s, go, update }: Controls) {
               <button
                 type="button"
                 aria-pressed={guess}
-                onClick={() => setGuess(!guess)}
+                onClick={() => modify({ guess: !guess })}
               >
                 <Flag />I guessed{guess && <Check />}
               </button>
