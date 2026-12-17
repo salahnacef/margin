@@ -1,0 +1,113 @@
+import { Pool } from "pg";
+import { betterAuth } from "better-auth";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { and, eq } from "drizzle-orm";
+import { fresh, inspect, type Study } from "./study";
+
+const table = pgTable("margin_study", {
+  owner: text("owner").primaryKey(),
+  revision: integer("revision").notNull(),
+  content: jsonb("content").$type<Study>().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+export function configured() {
+  return [
+    "BETTER_AUTH_SECRET",
+    "BETTER_AUTH_URL",
+    "GOOGLE_CLIENT_ID",
+    "GOOGLE_CLIENT_SECRET",
+    "OWNER_EMAIL",
+    "DATABASE_URL",
+  ].every((k) => !!process.env[k]?.trim());
+}
+export function owner(
+  user: { email: string; emailVerified: boolean },
+  email = process.env.OWNER_EMAIL,
+) {
+  return (
+    !!email &&
+    user.emailVerified &&
+    user.email.toLowerCase() === email.trim().toLowerCase()
+  );
+}
+function services() {
+  const url = new URL(process.env.DATABASE_URL!);
+  if (url.searchParams.get("sslmode") === "require")
+    url.searchParams.set("sslmode", "verify-full");
+  const pool = new Pool({
+    connectionString: url.href,
+    max: 3,
+    connectionTimeoutMillis: 10000,
+  });
+  const auth = betterAuth({
+    database: pool,
+    baseURL: process.env.BETTER_AUTH_URL!,
+    secret: process.env.BETTER_AUTH_SECRET!,
+    socialProviders: {
+      google: {
+        clientId: process.env.GOOGLE_CLIENT_ID!,
+        clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+      },
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user) => (owner(user) ? { data: user } : false),
+        },
+      },
+    },
+    account: { accountLinking: { enabled: false } },
+    disabledPaths: [
+      "/update-user",
+      "/change-email",
+      "/delete-user",
+      "/link-social",
+      "/unlink-account",
+    ],
+    session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
+  });
+  return { auth, db: drizzle(pool) };
+}
+let current: ReturnType<typeof services> | undefined;
+export function server() {
+  if (!configured()) throw Error("Missing server configuration");
+  return (current ??= services());
+}
+export async function identity(headers: Headers) {
+  if (!configured()) return null;
+  const session = await server().auth.api.getSession({ headers });
+  return session && owner(session.user) ? session.user.id : null;
+}
+export async function loadStudy(owner: string) {
+  const [row] = await server()
+    .db.select()
+    .from(table)
+    .where(eq(table.owner, owner));
+  return {
+    revision: row?.revision ?? 0,
+    study: row ? inspect(row.content) : fresh(),
+  };
+}
+export async function saveStudy(
+  owner: string,
+  revision: number,
+  content: Study,
+) {
+  const db = server().db;
+  const next = revision + 1;
+  const fields = { revision: next, content, updatedAt: new Date() };
+  const rows =
+    revision === 0
+      ? await db
+          .insert(table)
+          .values({ ...fields, owner })
+          .onConflictDoNothing()
+          .returning({ revision: table.revision })
+      : await db
+          .update(table)
+          .set(fields)
+          .where(and(eq(table.owner, owner), eq(table.revision, revision)))
+          .returning({ revision: table.revision });
+  return rows[0]?.revision;
+}
