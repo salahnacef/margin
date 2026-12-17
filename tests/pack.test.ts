@@ -11,6 +11,13 @@ test("validates all boards and appends variants once", () => {
   expect(() => addPack(result, parsePack(follow))).toThrow("already");
   expect(library[1].cards[0].questions).toHaveLength(1);
 });
+test("follow-ups cannot give credit for details that did not exist at review time", () => {
+  const edited = structuredClone(follow);
+  edited.cards[0].details.push({ id: "new", text: "A new point" });
+  expect(() => addPack([parsePack(original)], parsePack(edited))).toThrow(
+    "changed",
+  );
+});
 test("rejects ambiguous questions, unsafe links, dangling targets and rewritten IDs", () => {
   const broken = structuredClone(original);
   broken.cards[0].questions[0].target = "missing";

@@ -143,6 +143,9 @@ const shuffled = <T>(xs: T[]) => {
 };
 export function choices(s: Study, now = Date.now()) {
   const details = progress(s);
+  const lastUse = new Map<string, number>();
+  for (const { item, at } of s.history)
+    lastUse.set(key(item.pack, item.card, item.q), at);
   return s.packs
     .flatMap((pack) =>
       pack.cards.map((card) => {
@@ -152,12 +155,6 @@ export function choices(s: Study, now = Date.now()) {
         const due = points.filter((p): p is Progress => !!p && p.due <= now);
         const questions = card.questions
           .map((q) => {
-            const uses = s.history.filter(
-              (a) =>
-                a.item.pack === pack.id &&
-                a.item.card === card.id &&
-                a.item.q === q.id,
-            );
             const target = details.get(key(pack.id, card.id, q.target));
             return {
               item: {
@@ -166,7 +163,7 @@ export function choices(s: Study, now = Date.now()) {
                 q: q.id,
                 order: shuffled(q.options.map((_, i) => i)),
               },
-              last: uses.at(-1)?.at ?? 0,
+              last: lastUse.get(key(pack.id, card.id, q.id)) ?? 0,
               priority: target?.weak && target.due <= now ? 0 : 1,
               target: q.target,
             };

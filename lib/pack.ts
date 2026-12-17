@@ -129,7 +129,8 @@ export function addPack(library: Pack[], incoming: Pack) {
           { questions: more, details: points, ...b },
         ) => ({
           ...identical(a, b),
-          details: combine(details, points),
+          // Earlier answers were graded against exactly these details.
+          details: identical(details, points),
           questions: combine(questions, more),
         }),
       );

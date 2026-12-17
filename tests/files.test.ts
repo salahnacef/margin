@@ -16,5 +16,6 @@ test("exports detail context, separates quiz evidence and protects formula-like 
   expect(full).toContain('"missed"');
   expect(full).toContain('"recalled"');
   expect(full).toContain('"card_context"');
+  expect(full.match(/""version""/g)).toHaveLength(1);
   expect(csv(state, true).split("\r\n")).toHaveLength(2);
 });
