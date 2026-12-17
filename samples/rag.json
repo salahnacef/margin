@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "id": "rag",
+  "topic": "AI",
+  "course": "Applied AI",
+  "lesson": "Retrieval-augmented generation",
+  "board": "process",
+  "links": [],
+  "cards": [
+    {
+      "id": "chunks",
+      "label": "Chunking",
+      "prompt": "Why overlap adjacent text chunks?",
+      "summary": "Overlapping windows keep context at a split.",
+      "details": [
+        {
+          "id": "a",
+          "text": "Context spanning a boundary can survive in one chunk."
+        },
+        {
+          "id": "b",
+          "text": "Increasing overlap adds duplicate text and can increase storage."
+        }
+      ],
+      "questions": [
+        {
+          "id": "case",
+          "target": "b",
+          "prompt": "The index grew after a change to chunking. Which changes could explain it? Select all that apply.",
+          "options": [
+            {
+              "text": "More overlap at a fixed chunk size.",
+              "why": "More windows are needed to cover the same text.",
+              "correct": true
+            },
+            {
+              "text": "Adding more documents.",
+              "why": "Additional content requires additional vectors.",
+              "correct": true
+            },
+            {
+              "text": "Returning fewer matches at query time.",
+              "why": "Retrieval count does not resize the stored index.",
+              "correct": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "embed",
+      "label": "Embeddings",
+      "prompt": "What does an embedding represent?",
+      "summary": "An embedding maps content to a vector for comparison.",
+      "details": [
+        {
+          "id": "a",
+          "text": "Nearby vectors can capture similar meanings despite different words."
+        },
+        {
+          "id": "b",
+          "text": "Use compatible embedding spaces for queries and documents."
+        }
+      ],
+      "questions": [
+        {
+          "id": "case",
+          "target": "b",
+          "prompt": "Search quality collapses after replacing only the query encoder. What should you check first?",
+          "options": [
+            {
+              "text": "The answer length.",
+              "why": "That affects generation after search.",
+              "correct": false
+            },
+            {
+              "text": "Compatibility with the document vectors.",
+              "why": "Equal vector lengths do not guarantee compatible meanings.",
+              "correct": true
+            },
+            {
+              "text": "The chat theme.",
+              "why": "Visual styling does not change vector search.",
+              "correct": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "retrieve",
+      "label": "Retrieval",
+      "prompt": "How does retrieval ground a generated answer?",
+      "summary": "Search finds passages to supply as evidence.",
+      "details": [
+        {
+          "id": "a",
+          "text": "Rank passages for relevance to the query."
+        },
+        {
+          "id": "b",
+          "text": "Pass selected passages to the generator as context."
+        }
+      ],
+      "questions": [
+        {
+          "id": "case",
+          "target": "b",
+          "prompt": "The right passage is in search results but absent from the model input. Where should you investigate?",
+          "options": [
+            {
+              "text": "Document ingestion.",
+              "why": "The passage is already indexed.",
+              "correct": false
+            },
+            {
+              "text": "Prompt assembly and truncation.",
+              "why": "Evidence must reach the model in its context window.",
+              "correct": true
+            },
+            {
+              "text": "Model training dates.",
+              "why": "Retrieval provides evidence at request time.",
+              "correct": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "id": "rag",
+  "topic": "AI",
+  "course": "Applied AI",
+  "lesson": "Retrieval-augmented generation",
+  "board": "process",
+  "links": [],
+  "cards": [
+    {
+      "id": "chunks",
+      "label": "Chunking",
+      "prompt": "Why overlap adjacent text chunks?",
+      "summary": "Overlapping windows keep context at a split.",
+      "details": [
+        {
+          "id": "a",
+          "text": "Context spanning a boundary can survive in one chunk."
+        },
+        {
+          "id": "b",
+          "text": "Increasing overlap adds duplicate text and can increase storage."
+        }
+      ],
+      "questions": [
+        {
+          "id": "cost",
+          "target": "b",
+          "prompt": "An index stores many nearly identical passages. What adjustment might reduce redundancy at the cost of some boundary context?",
+          "options": [
+            {
+              "text": "Reduce overlap.",
+              "correct": true,
+              "why": "Fewer repeated tokens means fewer windows at the same chunk size."
+            },
+            {
+              "text": "Retrieve fewer results.",
+              "correct": false,
+              "why": "That only affects queries."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

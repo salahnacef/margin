@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "id": "cache",
+  "topic": "System Design",
+  "course": "Scalable systems",
+  "lesson": "Cache-aside reads",
+  "board": "architecture",
+  "links": [
+    {
+      "from": "app",
+      "to": "cache",
+      "label": "Look up the key"
+    },
+    {
+      "from": "app",
+      "to": "store",
+      "label": "Read on a miss"
+    },
+    {
+      "from": "store",
+      "to": "cache",
+      "label": "App fills the cache"
+    }
+  ],
+  "cards": [
+    {
+      "id": "app",
+      "label": "Application",
+      "prompt": "Who manages a cache-aside read?",
+      "summary": "The application coordinates the cache and the source of truth.",
+      "details": [
+        {
+          "id": "a",
+          "text": "Read the cache before querying the database."
+        },
+        {
+          "id": "b",
+          "text": "On a miss, fetch the value and populate the cache."
+        }
+      ],
+      "questions": [
+        {
+          "id": "case",
+          "target": "b",
+          "prompt": "A popular article gets its first read since eviction. What should the application do?",
+          "options": [
+            {
+              "text": "Read the database and cache the result.",
+              "why": "The next request can use the cached copy.",
+              "correct": true
+            },
+            {
+              "text": "Return a 404 response.",
+              "why": "A cache miss does not establish that the article is missing.",
+              "correct": false
+            },
+            {
+              "text": "Wait for the cache to refresh itself.",
+              "why": "In cache-aside the application fills it.",
+              "correct": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cache",
+      "label": "Cache",
+      "prompt": "What trade-off do you make with a longer time to live?",
+      "summary": "A TTL limits how long a cached copy remains valid.",
+      "details": [
+        {
+          "id": "a",
+          "text": "A longer TTL can reduce database reads."
+        },
+        {
+          "id": "b",
+          "text": "Without invalidation, an older value can be served for longer."
+        }
+      ],
+      "questions": [
+        {
+          "id": "case",
+          "target": "b",
+          "prompt": "A product price changes, but a customer still sees the previous price. What can cause this?",
+          "options": [
+            {
+              "text": "A cache entry expired before the change.",
+              "why": "An expired entry normally triggers a new read.",
+              "correct": false
+            },
+            {
+              "text": "An unexpired entry still holds the old price.",
+              "why": "Without invalidation the old value can survive until expiry.",
+              "correct": true
+            },
+            {
+              "text": "The read missed the cache.",
+              "why": "A miss should fetch the current underlying value.",
+              "correct": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "store",
+      "label": "Database",
+      "prompt": "What role does the database play when a cached value changes?",
+      "summary": "The database is the durable source of truth.",
+      "details": [
+        {
+          "id": "a",
+          "text": "Commit the updated value in the database."
+        },
+        {
+          "id": "b",
+          "text": "Invalidate the cached copy after the write to reduce stale reads."
+        }
+      ],
+      "questions": [
+        {
+          "id": "case",
+          "target": "a",
+          "prompt": "The cache is temporarily unavailable. How can reads continue safely?",
+          "options": [
+            {
+              "text": "Use a rate-limited fallback to the database.",
+              "why": "The source of truth can serve reads if it has enough capacity.",
+              "correct": true
+            },
+            {
+              "text": "Treat every key as deleted.",
+              "why": "The cache is a copy.",
+              "correct": false
+            },
+            {
+              "text": "Send unlimited retries.",
+              "why": "Retry storms can overwhelm the service.",
+              "correct": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

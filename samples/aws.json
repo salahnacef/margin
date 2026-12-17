@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "id": "aws",
+  "topic": "AWS",
+  "course": "AI Practitioner",
+  "lesson": "Classification metrics",
+  "board": "comparison",
+  "links": [],
+  "cards": [
+    {
+      "id": "precision",
+      "label": "Precision",
+      "prompt": "What does precision tell you?",
+      "summary": "Of the cases predicted positive, how many were correct?",
+      "details": [
+        {
+          "id": "a",
+          "text": "Divide true positives by all predicted positives."
+        },
+        {
+          "id": "b",
+          "text": "False positives lower precision."
+        }
+      ],
+      "questions": [
+        {
+          "id": "case",
+          "target": "b",
+          "prompt": "An important email goes to spam. Treat spam as positive. Which kind of error is this?",
+          "options": [
+            {
+              "text": "False negative.",
+              "why": "That would be spam sent to the inbox.",
+              "correct": false
+            },
+            {
+              "text": "False positive.",
+              "why": "A legitimate email was wrongly marked as spam.",
+              "correct": true
+            },
+            {
+              "text": "True negative.",
+              "why": "The system would have left it in the inbox.",
+              "correct": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "recall",
+      "label": "Recall",
+      "prompt": "What does recall tell you?",
+      "summary": "Of the actual positives, how many were found?",
+      "details": [
+        {
+          "id": "a",
+          "text": "Divide true positives by all actual positives."
+        },
+        {
+          "id": "b",
+          "text": "False negatives lower recall."
+        }
+      ],
+      "questions": [
+        {
+          "id": "case",
+          "target": "b",
+          "prompt": "A fraud team wants to miss fewer fraudulent transactions. What should it prioritize?",
+          "options": [
+            {
+              "text": "Higher recall for fraud.",
+              "why": "Recall measures how many fraud cases are caught.",
+              "correct": true
+            },
+            {
+              "text": "Higher overall accuracy alone.",
+              "why": "A rare class can be missed despite high accuracy.",
+              "correct": false
+            },
+            {
+              "text": "Lower false positives alone.",
+              "why": "This reduces false alarms but may miss more fraud.",
+              "correct": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
