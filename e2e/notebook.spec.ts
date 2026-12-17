@@ -39,7 +39,7 @@ test("practice, pause, resume, multi-answer feedback, missed details and CSV", a
   await button(page, /Adding more documents/).click();
   await button(page, "I guessed").click();
   await button(page, "Check answer").click();
-  await expect(page.getByText("Correct — guessed")).toBeVisible();
+  await expect(page.getByText("Correct (guessed)")).toBeVisible();
   await fits(page);
   await button(page, /^Missed/).click();
   await expect(page.getByText(/Increasing overlap/)).toBeVisible();
@@ -68,7 +68,9 @@ test("imports a follow-up, rejects duplicates, and restores a backup", async ({
   await button(page, "Add to library").click();
   await button(page, "Library").click();
   await file.setInputFiles("samples/follow-up.json");
-  await expect(page.locator("main").getByRole("alert")).toContainText("already");
+  await expect(page.locator("main").getByRole("alert")).toContainText(
+    "already",
+  );
   const saved = page.waitForEvent("download");
   await button(page, "Download backup").click();
   const path = await (await saved).path();

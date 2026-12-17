@@ -2,11 +2,11 @@
  * nav: notebook tabs · signature: ordered recall rounds in the margin · states: loading, empty, error, full · ribbon: dawn
  * axes: light/grotesk-sans/chromatic-teal · posture: committed · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V4 · weakest: S, brought the lesson order and missed details onto the ruled margin itself */
+/* Hallmark · waive 39b · each topic is a two-line selectable list row with a checkbox · the whole row toggles a topic for practice, so the subtitle remains an easy touch target */
+/* Hallmark · answered F4 · Open board is a text link and Done is the primary action, selected topics and tabs are state indicators */
 @import url("../tokens.css");
 @import url("../base.css");
 :root {
-  --font-body: "Figtree Variable", sans-serif;
-  --font-display: "Instrument Sans Variable", sans-serif;
   --display-weight: 550;
   --color-paper: #f8f7f2;
   --color-ink: #202623;
@@ -43,7 +43,7 @@ button,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+  gap: var(--space-xs);
 }
 button,
 .primary,
@@ -52,7 +52,7 @@ button,
   min-height: 44px;
   background: transparent;
   border: 0;
-  padding: 0 13px;
+  padding: 0 var(--space-sm);
   border-radius: 8px;
   font-weight: 550;
   color: inherit;
@@ -91,8 +91,8 @@ svg.lucide {
   min-height: 48px;
   color: var(--color-accent-ink);
   background: var(--color-accent);
-  padding: 0 22px;
-  gap: 16px;
+  padding: 0 var(--space-lg);
+  gap: var(--space-md);
   font-weight: 600;
 }
 .secondary {
@@ -153,7 +153,7 @@ footer {
 .heading,
 footer {
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-md);
 }
 .mast {
   min-height: 80px;
@@ -161,7 +161,7 @@ footer {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-sm);
   font: 650 1.62rem var(--font-display);
   letter-spacing: -0.055em;
   color: var(--color-ink);
@@ -171,7 +171,7 @@ footer {
   color: var(--color-accent);
 }
 nav {
-  gap: 12px;
+  gap: var(--space-sm);
   align-self: stretch;
 }
 nav button {
@@ -195,11 +195,11 @@ nav b {
   color: var(--color-accent);
 }
 .account {
-  gap: 15px;
+  gap: var(--space-md);
   font-size: 0.95rem;
 }
 .account small {
-  padding-right: 16px;
+  padding-right: var(--space-md);
   border-right: 1px solid var(--color-rule);
 }
 .account a {
@@ -207,7 +207,7 @@ nav b {
   min-height: 44px;
 }
 main.wrap {
-  padding-block: 78px 80px;
+  padding-block: 80px 80px;
   flex: 1;
 }
 main:focus {
@@ -231,8 +231,8 @@ h2 {
   background: var(--color-paper-3);
   border: 1px solid var(--color-rule);
   border-radius: 11px;
-  padding: 4px;
-  gap: 4px;
+  padding: var(--space-2xs);
+  gap: var(--space-2xs);
 }
 .tabs button {
   font-size: 0.95rem;
@@ -251,14 +251,14 @@ h2 {
   gap: 8%;
 }
 .split > section > .line {
-  margin-bottom: 13px;
+  margin-bottom: var(--space-sm);
 }
 .topic {
   width: 100%;
   text-align: left;
   gap: 20px;
   min-height: 88px;
-  padding: 16px 8px;
+  padding: var(--space-md) var(--space-xs);
   border-top: 1px solid var(--color-rule);
   border-radius: 0;
 }
@@ -273,7 +273,7 @@ h2 {
 }
 .topic small {
   font-weight: 440;
-  margin-top: 3px;
+  margin-top: var(--space-2xs);
 }
 .topic .symbol {
   width: 30px;
@@ -302,11 +302,11 @@ h2 {
   color: var(--sheet);
 }
 .add {
-  margin-top: 16px;
+  margin-top: var(--space-md);
 }
 .paper {
   position: relative;
-  padding: 32px 32px 32px 50px;
+  padding: 32px 32px 32px 52px;
   box-shadow: var(--shade), var(--paper-edge);
   background: var(--sheet);
   border-radius: 4px 12px 12px 4px;
@@ -351,7 +351,7 @@ h2 {
 .node .num {
   font-size: 0.875rem;
   color: var(--color-muted);
-  margin-right: 15px;
+  margin-right: var(--space-md);
   font-weight: 450;
 }
 .order button {
@@ -360,10 +360,13 @@ h2 {
   color: var(--color-muted);
 }
 .order button:disabled {
-  opacity: 0.24;
+  opacity: 0.55;
+  color: var(--color-muted);
+  background: transparent;
+  cursor: not-allowed;
 }
 .hint {
-  margin-block: 18px;
+  margin-block: 20px;
 }
 select,
 textarea {
@@ -374,19 +377,19 @@ textarea {
   background: var(--sheet);
   color: inherit;
   border-radius: 8px;
-  padding: 10px 14px;
+  padding: var(--space-sm) var(--space-md);
   min-height: 44px;
 }
 select {
   max-width: min(100%, 390px);
 }
 label select {
-  margin-top: 8px;
+  margin-top: var(--space-xs);
   width: 100%;
 }
 .notice {
   width: 100%;
-  padding: 12px 20px;
+  padding: var(--space-sm) 20px;
   margin-bottom: 28px;
   background: var(--color-accent-soft);
   color: var(--color-accent);
@@ -396,11 +399,11 @@ label select {
 }
 .recent h2,
 .split > section > h2 {
-  margin-bottom: 24px;
+  margin-bottom: var(--space-lg);
 }
 footer.wrap {
   border-top: 1px solid var(--color-rule);
-  padding: 16px 0 24px;
+  padding: var(--space-md) 0 var(--space-lg);
 }
 footer button {
   padding: 0;
@@ -416,19 +419,19 @@ footer button {
 .reader h1 {
   font-size: 2.1rem;
   max-width: none;
-  margin: 12px 0 24px;
+  margin: var(--space-sm) 0 var(--space-lg);
 }
 .reader > p,
 .reader > h2 {
-  margin: 18px 0;
+  margin: 20px 0;
 }
 .reader > .primary {
-  margin-top: 22px;
+  margin-top: var(--space-lg);
 }
 .steps {
   display: flex;
-  gap: 5px;
-  margin: 12px 0 40px;
+  gap: var(--space-2xs);
+  margin: var(--space-sm) 0 var(--space-xl);
 }
 .steps span {
   height: 4px;
@@ -440,9 +443,9 @@ footer button {
   background: var(--color-accent);
 }
 .actions {
-  gap: 15px;
+  gap: var(--space-md);
   flex-wrap: wrap;
-  margin: 24px 0;
+  margin: var(--space-lg) 0;
 }
 .option {
   display: flex;
@@ -453,9 +456,9 @@ footer button {
   border: 1px solid var(--color-rule);
   border-radius: 10px;
   background: var(--sheet);
-  padding: 18px;
-  gap: 14px;
-  margin: 10px 0;
+  padding: 20px;
+  gap: var(--space-md);
+  margin: var(--space-sm) 0;
   font-weight: 470;
 }
 .option[aria-pressed="true"],
@@ -468,15 +471,15 @@ footer button {
   background: var(--missing);
 }
 .reviewed svg {
-  margin-top: 3px;
+  margin-top: var(--space-2xs);
 }
 .reviewed p {
-  margin-top: 6px;
+  margin-top: var(--space-xs);
 }
 .stats {
   display: flex;
   gap: 10%;
-  margin-block: 28px 42px;
+  margin-block: 28px 44px;
 }
 .stats strong {
   font: 500 1.55rem var(--font-display);
@@ -485,21 +488,21 @@ footer button {
 .mistake,
 details {
   border-top: 1px solid var(--color-rule);
-  padding-block: 16px;
+  padding-block: var(--space-md);
 }
 .mistake h2,
 .mistake p {
   max-width: 100%;
-  margin: 12px 0;
+  margin: var(--space-sm) 0;
 }
 summary {
   font-weight: 600;
   cursor: pointer;
   min-height: 32px;
-  padding: 4px 0;
+  padding: var(--space-2xs) 0;
 }
 details p {
-  margin: 10px 0;
+  margin: var(--space-sm) 0;
 }
 textarea {
   width: 100%;
@@ -522,41 +525,41 @@ textarea {
   outline-offset: 3px;
 }
 .preview {
-  margin: 30px 0;
-  padding: 24px;
+  margin: 32px 0;
+  padding: var(--space-lg);
   background: var(--sheet);
   border: 1px solid var(--color-rule);
   border-radius: 12px;
 }
 .preview p {
-  margin: 10px 0;
+  margin: var(--space-sm) 0;
 }
 .notes h2 {
   margin: 0 0 20px;
 }
 .notes button + h2,
 .notes > .primary {
-  margin-top: 27px;
+  margin-top: 28px;
 }
 .notes .detail {
-  padding-block: 14px;
+  padding-block: var(--space-md);
   border-bottom: 1px solid var(--rule);
 }
 .notes .weak {
-  border-left: 3px solid var(--margin);
-  margin-left: -23px;
-  padding-left: 20px;
+  background: var(--missing);
+  margin-left: 0;
+  padding-left: var(--space-sm);
 }
 .notes .detail small {
-  margin-top: 4px;
+  margin-top: var(--space-2xs);
 }
 .notes a {
-  margin-top: 18px;
+  margin-top: 20px;
 }
 .diagram {
   margin-top: 28px;
   display: grid;
-  gap: 16px;
+  gap: var(--space-md);
 }
 .node > button:first-of-type,
 .root {
@@ -565,7 +568,7 @@ textarea {
   justify-content: flex-start;
   background: var(--sheet);
   border: 1px solid var(--color-rule);
-  padding: 18px;
+  padding: 20px;
 }
 .node > button[aria-pressed="true"]:first-of-type {
   background: var(--color-accent-soft);
@@ -578,7 +581,7 @@ textarea {
   margin-inline: auto;
 }
 .connector {
-  margin: 8px auto;
+  margin: var(--space-xs) auto;
   color: var(--color-muted);
 }
 .comparison,
@@ -590,7 +593,7 @@ textarea {
   align-items: flex-start;
 }
 .comparison small {
-  margin-top: 10px;
+  margin-top: var(--space-sm);
 }
 .root {
   grid-column: 1/-1;
@@ -599,12 +602,12 @@ textarea {
 }
 .map .node {
   border-top: 2px solid var(--color-accent);
-  padding-top: 12px;
+  padding-top: var(--space-sm);
 }
 .edge {
   color: var(--color-accent);
   display: flex;
-  margin-inline: 8px;
+  margin-inline: var(--space-xs);
   text-align: left;
   font-size: 0.95rem;
 }
@@ -633,20 +636,20 @@ textarea {
     gap: 0;
   }
   nav button {
-    padding: 0 9px;
+    padding: 0 var(--space-xs);
   }
   .account {
-    gap: 8px;
+    gap: var(--space-xs);
   }
   .account small {
-    padding-right: 10px;
+    padding-right: var(--space-sm);
   }
 }
 @media (max-width: 900px) {
   .mast {
     flex-wrap: wrap;
-    padding-top: 14px;
-    gap: 4px;
+    padding-top: var(--space-md);
+    gap: var(--space-2xs);
   }
   nav {
     order: 3;
@@ -663,10 +666,10 @@ textarea {
     gap: 28px;
   }
   .topic {
-    gap: 12px;
+    gap: var(--space-sm);
   }
   .paper {
-    padding: 28px 24px 28px 38px;
+    padding: 28px var(--space-lg) 28px var(--space-xl);
   }
   .paper::before {
     left: 18px;
@@ -677,7 +680,7 @@ textarea {
     width: calc(100% - 36px);
   }
   main.wrap {
-    padding-block: 32px 50px;
+    padding-block: 32px 52px;
   }
   h1,
   .reader h1 {
@@ -688,14 +691,14 @@ textarea {
   }
   .split {
     grid-template-columns: minmax(0, 1fr);
-    gap: 30px;
+    gap: 32px;
   }
   .heading {
-    gap: 22px;
+    gap: var(--space-lg);
     margin-bottom: 28px;
   }
   .topic {
-    padding: 12px 3px;
+    padding: var(--space-sm) var(--space-2xs);
     min-height: 74px;
   }
   .tabs {
@@ -703,31 +706,54 @@ textarea {
   }
   .tabs button {
     flex: 1;
-    padding: 0 4px;
+    padding: 0 var(--space-2xs);
     min-height: 42px;
   }
   .paper {
-    padding: 28px 20px 24px 32px;
+    padding: 28px 20px var(--space-lg) 32px;
   }
   .paper::before {
     left: 14px;
   }
   .stats {
-    gap: 18px;
+    gap: 20px;
     justify-content: space-between;
   }
   .line {
-    gap: 10px;
+    gap: var(--space-sm);
     flex-wrap: wrap;
   }
+  .arrange {
+    display: flex;
+    flex-direction: column;
+  }
+  .arrange .order {
+    order: 4;
+    margin-top: var(--space-sm);
+  }
+  .arrange .hint {
+    margin: 0 0 var(--space-sm);
+  }
+  .arrange .line {
+    margin-bottom: var(--space-xs);
+  }
+  .builder {
+    gap: var(--space-md);
+  }
+  .builder .add {
+    margin-top: var(--space-2xs);
+  }
   .board .notes {
-    order: -1;
+    scroll-margin: 20px;
+  }
+  .builder .paper {
+    padding-top: var(--space-lg);
   }
   .board {
     gap: 20px;
   }
   .board .diagram {
-    margin-top: 12px;
+    margin-top: var(--space-sm);
   }
   .comparison,
   .map {
@@ -738,7 +764,7 @@ textarea {
   }
   .brand {
     font-size: 1.38rem;
-    gap: 6px;
+    gap: var(--space-xs);
   }
   .brand svg {
     width: 26px;
@@ -760,8 +786,8 @@ textarea {
 @media (max-width: 540px) {
   nav button {
     font-size: 0.91rem;
-    padding: 0 6px;
-    gap: 5px;
+    padding: 0 var(--space-xs);
+    gap: var(--space-2xs);
   }
   nav button svg.lucide {
     display: none;
@@ -773,7 +799,7 @@ textarea {
     display: none;
   }
   .account button {
-    padding-inline: 2px;
+    padding-inline: var(--space-2xs);
   }
   .topic strong {
     font-size: 1.07rem;
@@ -782,7 +808,7 @@ textarea {
     font-size: 0.86rem;
   }
   .topic {
-    gap: 10px;
+    gap: var(--space-sm);
   }
   .brand {
     margin-right: auto;

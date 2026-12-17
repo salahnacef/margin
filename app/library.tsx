@@ -136,7 +136,7 @@ export function Library({ s, update, go }: Controls) {
               {preview.pack.cards.map((c) => (
                 <details key={c.id}>
                   <summary>
-                    {c.label} — {count(c.questions.length, "question")}
+                    {c.label} / {count(c.questions.length, "question")}
                   </summary>
                   <p>{c.summary}</p>
                   <p>{c.prompt}</p>

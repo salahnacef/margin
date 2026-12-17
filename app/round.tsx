@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ArrowRight, Check, X, Eye, Flag, Pause, BookOpen } from "lucide-react";
 import { Tick, toggle, count, type Controls } from "./ui";
 import { correct, lookup, submit } from "../lib/study";
@@ -6,6 +6,9 @@ export function Round({ s, go, update }: Controls) {
   const run = s.run!;
   const { phase, items, answers, missed, mode } = run;
   const [selected, setSelected] = useState<number[]>([]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [run.answers.length, phase]);
   const [guess, setGuess] = useState(false);
   const feedback = phase === "feedback";
   const index = answers.length - Number(feedback || phase === "summary");
@@ -32,11 +35,7 @@ export function Round({ s, go, update }: Controls) {
         <h1>{mode === "quiz" ? "Quiz" : "Session"} complete</h1>
         <p className="lead">
           {score} of {answers.length} scenarios correct.{" "}
-          {count(answers.filter((a) => a.guessed).length, "guess").replace(
-            "guesss",
-            "guesses",
-          )}
-          .
+          {count(answers.filter((a) => a.guessed).length, "guess")}.
           {total
             ? " You recalled " + (total - lost) + " of " + total + " details."
             : ""}
@@ -48,7 +47,7 @@ export function Round({ s, go, update }: Controls) {
           return (
             <details key={[pack.id, card.id, question.id].join("/")}>
               <summary>
-                {card.label} — {ok ? "Correct" : "Incorrect"}
+                {card.label} / {ok ? "Correct" : "Incorrect"}
                 {a.guessed ? " (guessed)" : ""}
                 {a.missed?.length ? " / " + a.missed.length + " missed" : ""}
               </summary>
@@ -62,7 +61,9 @@ export function Round({ s, go, update }: Controls) {
               {card.details
                 .filter((d) => a.missed?.includes(d.id))
                 .map((d) => (
-                  <p key={d.id}>Missed — {d.text}</p>
+                  <p key={d.id}>
+                    <b>Missed</b> {d.text}
+                  </p>
                 ))}
               <button
                 type="button"
@@ -157,7 +158,7 @@ export function Round({ s, go, update }: Controls) {
           ) : (
             <h2 className={right ? "emph" : "error"} role="status">
               {right ? "Correct" : "Not quite"}
-              {last!.guessed ? " — guessed" : ""}
+              {last!.guessed ? " (guessed)" : ""}
             </h2>
           )}
           {item.order.map((i) => {

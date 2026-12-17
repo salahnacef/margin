@@ -14,7 +14,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { type Controls, Tick, count, toggle, age } from "./ui";
-import { choices, practice, progress, correct, lookup } from "../lib/study";
+import { choices, practice, progress, lookup } from "../lib/study";
 
 function SymbolFor({ name }: { name: string }) {
   const Icon = /aws|cloud/i.test(name)
@@ -156,7 +156,7 @@ export function Home({ s, update, launch, go }: Controls) {
             Import a study pack
           </button>
         </section>
-        <aside className="paper">
+        <aside className={quiz ? "paper" : "paper arrange"}>
           <div className="line">
             <h2>{quiz ? "Your quiz" : "Your session"}</h2>
             <small className="inline">

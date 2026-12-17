@@ -18,7 +18,7 @@ export function Tick({ on, round = false }: { on: boolean; round?: boolean }) {
   );
 }
 export const count = (n: number, name: string) =>
-  n + " " + name + (n === 1 ? "" : "s");
+  n + " " + name + (n === 1 ? "" : name.endsWith("s") ? "es" : "s");
 export function toggle<T>(items: T[], value: T) {
   return items.includes(value)
     ? items.filter((x) => x !== value)

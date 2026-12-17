@@ -28,6 +28,11 @@ export function Revise({
   const select = (id: string) => {
     go("Revise", pack.id, id);
     setShown(true);
+    requestAnimationFrame(() =>
+      document
+        .querySelector(".board .notes")
+        ?.scrollIntoView({ block: "nearest" }),
+    );
   };
   const source = pack.source ? new URL(pack.source) : null;
   if (
@@ -50,7 +55,7 @@ export function Revise({
         >
           {s.packs.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.course} / {p.lesson}
+              {p.lesson} ({p.course})
             </option>
           ))}
         </select>
@@ -239,13 +244,15 @@ export function Missed({ s, go, launch }: Controls) {
                 s.history.flatMap((a) => a.missed ?? []).length +
                 " / " +
                 total
-              : "—"}
+              : "No attempts"}
           </strong>
         </div>
         <div>
           <small>Correct answers</small>
           <strong>
-            {s.history.length ? score + " / " + s.history.length : "—"}
+            {s.history.length
+              ? score + " / " + s.history.length
+              : "No attempts"}
           </strong>
         </div>
         <div>
@@ -274,7 +281,7 @@ export function Missed({ s, go, launch }: Controls) {
             <article className="mistake" key={id}>
               <small>
                 {pack.topic} / {card.label} / {age(info.at)} /{" "}
-                {count(info.failures, "miss").replace("misss", "misses")}
+                {count(info.failures, "miss")}
               </small>
               <h2>{point.text}</h2>
               {wasMissed && (
@@ -284,11 +291,12 @@ export function Missed({ s, go, launch }: Controls) {
                 <>
                   <p>{question.prompt}</p>
                   <p className="hint">
-                    {info.last.guessed ? "You guessed" : "You chose"} —{" "}
+                    {info.last.guessed ? "You guessed" : "You chose"} <br />
                     {info.last.selected.map((i) => options[i].text).join(" ")}
                   </p>
                   <p className="emph">
-                    Answer —{" "}
+                    Correct answer
+                    <br />
                     {options
                       .filter((o) => o.correct)
                       .map((o) => o.text)
