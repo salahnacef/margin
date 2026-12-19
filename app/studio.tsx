@@ -185,11 +185,7 @@ export function Studio({
   }
   const controls = { s, update, go, launch };
   const missed = [...progress(s).values()].filter((p) => p.weak).length;
-  const tab: Screen = !s.packs.length
-    ? "Library"
-    : screen === "Session" && !s.run
-      ? "Practice"
-      : screen;
+  const tab: Screen = screen === "Session" && !s.run ? "Practice" : screen;
   return (
     <>
       <header>
@@ -209,7 +205,6 @@ export function Studio({
                       ? "page"
                       : undefined
                   }
-                  disabled={!s.packs.length && name !== "Library"}
                 >
                   {name}
                   {name === "Missed" && missed > 0 && <span>({missed})</span>}
@@ -289,9 +284,26 @@ export function Studio({
             </button>
           </div>
         )}
-        {tab === "Practice" && <Home {...controls} />}
+        {tab === "Practice" && !!s.packs.length && <Home {...controls} />}
+        {!s.packs.length && (tab === "Practice" || tab === "Revise") && (
+          <section className="reader wide">
+            <h1>{tab === "Practice" ? "Study session" : "Revision boards"}</h1>
+            <p>
+              {tab === "Practice"
+                ? "Import your first lesson to start practicing in this notebook."
+                : "Import a lesson to see its revision board here."}
+            </p>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => go("Library")}
+            >
+              Import a study pack <ArrowRight />
+            </button>
+          </section>
+        )}
         {tab === "Session" && s.run && <Round {...controls} />}
-        {tab === "Revise" && (
+        {tab === "Revise" && !!s.packs.length && (
           <Revise {...controls} packId={board[0]} cardId={board[1]} />
         )}
         {tab === "Missed" && <Missed {...controls} />}

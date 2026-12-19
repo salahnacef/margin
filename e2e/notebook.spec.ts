@@ -152,12 +152,24 @@ test("focused quiz finishes and reports results", async ({ page }) => {
 test("browser notebook starts empty, keeps real imports isolated and validates map links", async ({
   page,
 }) => {
-  await page.goto("/?local=1");
+  const notebook = page.getByRole("link", { name: "My notebook" });
+  test.skip(!(await notebook.count()), "Google sign-in is configured");
+  await notebook.click();
   test.skip(
     (await page.getByText("This browser", { exact: true }).count()) === 0,
     "Google sign-in is configured",
   );
+  await expect(button(page, "Practice")).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await button(page, "Library").click();
   await expect(page.getByText("0 lessons")).toBeVisible();
+  for (const name of ["Missed", "Revise", "Practice"]) {
+    await button(page, name).click();
+    await expect(button(page, name)).toHaveAttribute("aria-current", "page");
+  }
+  await button(page, "Import a study pack").click();
   const file = page.locator("input[type=file]");
   const pack = JSON.parse(await readFile("samples/cache.json", "utf8"));
   pack.board = "map";
