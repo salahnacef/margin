@@ -194,6 +194,7 @@ test("browser notebook starts empty, keeps real imports isolated and validates m
   await expect(page.locator(".notes h2")).toHaveText("Cache");
   await page.goto("/?sample=1#Library");
   await expect(page.getByText("3 lessons")).toBeVisible();
+  expect(new URL(page.url()).hash).toBe("");
 });
 test("session timing updates immediately and motion follows the input method", async ({
   page,
@@ -237,4 +238,21 @@ test("session timing updates immediately and motion follows the input method", a
   await button(page, "Start session").press("Enter");
   await button(page, "Reveal answer").press("Enter");
   await expect(page.locator(".answer")).toHaveCSS("transition-duration", "0s");
+});
+test("tabs keep a clean address across history and reload", async ({
+  page,
+}) => {
+  const address = page.url();
+  await button(page, "Library").click();
+  await button(page, "Revise").click();
+  expect(page.url()).toBe(address);
+  await page.goBack();
+  await expect(button(page, "Library")).toHaveAttribute("aria-current", "page");
+  await page.goForward();
+  await expect(button(page, "Revise")).toHaveAttribute("aria-current", "page");
+  await page.reload();
+  await expect(button(page, "Revise")).toHaveAttribute("aria-current", "page");
+  await page.getByRole("link", { name: "Margin home" }).click();
+  await expect(button(page, "Start session")).toBeVisible();
+  expect(page.url()).toBe(address);
 });

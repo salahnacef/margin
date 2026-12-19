@@ -51,7 +51,17 @@ export function Studio({
       }
     }
     function visit() {
-      const [tab, ...args] = location.hash.slice(1).split("/");
+      // Keep old bookmarks usable, then store the view in this history entry.
+      const legacy = location.hash.slice(1);
+      const marginView = legacy || history.state?.marginView || "Practice";
+      if (legacy || !history.state?.marginView) {
+        history.replaceState(
+          { marginView },
+          "",
+          location.pathname + location.search,
+        );
+      }
+      const [tab, ...args] = marginView.split("/");
       navigate(
         tab === "Session" || screens.some((name) => name === tab)
           ? (tab as Screen)
@@ -86,11 +96,11 @@ export function Studio({
         e.returnValue = true;
       }
     };
-    window.addEventListener("hashchange", visit);
+    window.addEventListener("popstate", visit);
     window.addEventListener("focus", refresh);
     window.addEventListener("beforeunload", guard);
     return () => {
-      window.removeEventListener("hashchange", visit);
+      window.removeEventListener("popstate", visit);
       window.removeEventListener("focus", refresh);
       window.removeEventListener("beforeunload", guard);
     };
@@ -144,7 +154,10 @@ export function Studio({
       }
   }
   const go: Controls["go"] = (screen, pack, card) => {
-    location.hash = [screen, pack, card].filter(Boolean).join("/");
+    const marginView = [screen, pack, card].filter(Boolean).join("/");
+    if (history.state?.marginView !== marginView) {
+      history.pushState({ marginView }, "");
+    }
     navigate(screen);
     select([pack ?? "", card ?? ""]);
     if (screen !== "Revise" || !pack) {
@@ -190,7 +203,17 @@ export function Studio({
     <>
       <header>
         <div className="wrap mast">
-          <a className="brand" aria-label="Margin home" href="#Practice">
+          <a
+            className="brand"
+            aria-label="Margin home"
+            href={sample ? "/?sample=1" : cloud ? "/" : "/?local=1"}
+            onClick={(e) => {
+              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                e.preventDefault();
+                go("Practice");
+              }
+            }}
+          >
             Margin
           </a>
           <nav aria-label="Study">
