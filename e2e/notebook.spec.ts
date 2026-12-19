@@ -256,3 +256,27 @@ test("tabs keep a clean address across history and reload", async ({
   await expect(button(page, "Start session")).toBeVisible();
   expect(page.url()).toBe(address);
 });
+test("focused quiz keeps the clock centered and question count aligned", async ({
+  page,
+}) => {
+  await button(page, "Focused quiz").click();
+  const select = page.getByLabel("Number of questions");
+  await select.focus();
+  const center = async (selector: string) =>
+    page.locator(selector).evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return [rect.x + rect.width / 2, rect.y + rect.height / 2];
+    });
+  const dial = await center(".dial");
+  const field = await center(".plan select");
+  expect(field[1]).toBeCloseTo((await center(".plan label"))[1], 0);
+  if (page.viewportSize()!.width > 760)
+    expect(field[1]).toBeCloseTo((await center(".start"))[1], 0);
+  for (const size of ["5", "10", "20", "50"]) {
+    await select.selectOption(size);
+    const hub = await center(".dial circle:last-child");
+    expect(hub[0]).toBeCloseTo(dial[0], 0);
+    expect(hub[1]).toBeCloseTo(dial[1], 0);
+  }
+  await fits(page);
+});

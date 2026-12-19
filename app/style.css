@@ -774,11 +774,20 @@ textarea {
   margin-top: 4px;
 }
 .plan label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   margin-left: auto;
   color: var(--color-muted);
-  font-size: 14px;
+  font-size: 15px;
+}
+.plan label + .start {
+  margin-left: 0;
 }
 .plan select {
+  width: 88px;
+  min-height: 56px;
   margin-top: 0;
   color: var(--color-ink);
 }
@@ -944,6 +953,9 @@ textarea {
   .meta small {
     font-size: 14px;
   }
+  .plan select {
+    min-height: 48px;
+  }
   .plan label,
   .start {
     grid-column: 1/-1;
@@ -1003,8 +1015,7 @@ textarea {
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-pointer] .dial g {
-    transform-box: view-box;
-    transform-origin: center;
+    /* SVG coordinates already put (0,0) at the dial's hub. */
     transition: transform var(--dur-short) var(--ease-in-out);
   }
   [data-pointer] :is(.primary, .file) {
