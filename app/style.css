@@ -774,6 +774,7 @@ textarea {
   margin-top: 4px;
 }
 .plan label {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -785,7 +786,25 @@ textarea {
 .plan label + .start {
   margin-left: 0;
 }
+.plan label svg {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--color-ink);
+}
+.plan select:focus {
+  outline: none;
+}
+main:not([data-pointer]) .plan select:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: -2px;
+}
 .plan select {
+  appearance: none;
+  cursor: pointer;
+  padding-inline: 16px 36px;
   width: 88px;
   min-height: 56px;
   margin-top: 0;

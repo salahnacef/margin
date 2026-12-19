@@ -172,6 +172,7 @@ export function Home({ s, update, launch, go }: Controls) {
                 <option key={n}>{n}</option>
               ))}
             </select>
+            <ChevronDown aria-hidden="true" />
           </label>
         )}
         <button

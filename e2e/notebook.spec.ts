@@ -261,7 +261,13 @@ test("focused quiz keeps the clock centered and question count aligned", async (
 }) => {
   await button(page, "Focused quiz").click();
   const select = page.getByLabel("Number of questions");
-  await select.focus();
+  await select.click();
+  await expect(select).toHaveCSS("outline-style", "none");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(select).toBeFocused();
+  await expect(select).toHaveCSS("outline-color", "rgb(19, 20, 21)");
   const center = async (selector: string) =>
     page.locator(selector).evaluate((el) => {
       const rect = el.getBoundingClientRect();
@@ -269,6 +275,9 @@ test("focused quiz keeps the clock centered and question count aligned", async (
     });
   const dial = await center(".dial");
   const field = await center(".plan select");
+  const arrow = await center(".plan label svg");
+  expect(arrow[1]).toBeCloseTo(field[1], 0);
+  expect(arrow[0] - field[0]).toBeCloseTo(23, 0);
   expect(field[1]).toBeCloseTo((await center(".plan label"))[1], 0);
   if (page.viewportSize()!.width > 760)
     expect(field[1]).toBeCloseTo((await center(".start"))[1], 0);
