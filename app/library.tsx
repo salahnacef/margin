@@ -196,7 +196,7 @@ export function Library({ s, update, go }: Controls) {
             </button>
           ))}
         </section>
-        <aside className="paper notes">
+        <aside className="notes">
           <h2>Study with ChatGPT</h2>
           <Prompt text={authorPrompt} label="Turn a transcript into a pack" />
           <Prompt text={coachPrompt} label="Create follow-up practice" />

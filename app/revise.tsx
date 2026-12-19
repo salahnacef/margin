@@ -130,7 +130,7 @@ export function Revise({
             })}
           </div>
         </section>
-        <aside className="paper notes" aria-live="polite">
+        <aside className="notes" aria-live="polite">
           {reveal ? (
             <>
               <h2>{card.label}</h2>
