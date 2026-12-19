@@ -1038,3 +1038,43 @@ textarea {
     transform: scale(0.97);
   }
 }
+
+body:has(.confirmation[open]) {
+  overflow: hidden;
+}
+.confirmation {
+  width: min(480px, calc(100% - 40px));
+  border: 0;
+  border-top: 3px solid var(--color-ink);
+  padding: clamp(20px, 5vw, 32px);
+  color: var(--color-ink);
+  background: var(--color-paper);
+}
+.confirmation::backdrop {
+  background: rgb(19 20 21 / 44%);
+}
+.confirmation h2 {
+  font-size: clamp(26px, 5vw, 32px);
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+}
+.confirmation p {
+  margin-block: 16px 28px;
+  color: var(--color-muted);
+}
+.confirmation > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  border-top: 1px solid var(--color-rule);
+  padding-top: 20px;
+}
+.confirmation button {
+  min-height: 48px;
+  padding-inline: 16px;
+}
+@media (max-width: 430px) {
+  .confirmation > div {
+    flex-direction: column;
+  }
+}

@@ -36,7 +36,7 @@ function Prompt({ text, label }: { text: string; label: string }) {
   );
 }
 type Preview = { restore: Study } | { pack: Pack };
-export function Library({ s, update, go }: Controls) {
+export function Library({ s, update, go, ask }: Controls) {
   const [preview, setPreview] = useState<Preview>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -72,13 +72,17 @@ export function Library({ s, update, go }: Controls) {
   function confirmImport() {
     if (!preview) return;
     if ("restore" in preview) {
-      if (
-        !confirm(
-          "Replace the entire current library, history and session with this backup?",
-        )
-      )
-        return;
-      update(preview.restore);
+      ask({
+        title: "Restore this backup?",
+        detail:
+          "This replaces your lessons, answer history and current session. Changes made since the backup will be lost.",
+        action: "Restore backup",
+        accept: () => {
+          update(preview.restore);
+          setPreview(undefined);
+        },
+      });
+      return;
     } else {
       const { pack } = preview;
       // Another device may have updated the library while the preview was open.

@@ -129,8 +129,11 @@ test("imports a follow-up, rejects duplicates, and restores a backup", async ({
     buffer: await readFile(path),
     mimeType: "application/json",
   });
-  page.once("dialog", (dialog) => dialog.accept());
   await button(page, "Restore backup").click();
+  const dialog = page.getByRole("dialog", { name: "Restore this backup?" });
+  await dialog.getByText("Cancel").click();
+  await button(page, "Restore backup").click();
+  await dialog.getByText("Restore backup", { exact: true }).click();
   await expect(button(page, "Restore backup")).toHaveCount(0);
   await fits(page);
 });
@@ -289,4 +292,32 @@ test("focused quiz keeps the clock centered and question count aligned", async (
     expect(hub[1]).toBeCloseTo(dial[1], 0);
   }
   await fits(page);
+});
+test("confirmation dialogs protect paused sessions and sample progress", async ({
+  page,
+}, info) => {
+  await button(page, "Start session").click();
+  await button(page, "Pause").click();
+  const start = button(page, "Start new session");
+  await start.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toHaveAccessibleName("Replace paused session?");
+  await expect(dialog.getByText("Cancel")).toBeFocused();
+  await fits(page);
+  await page.screenshot({ path: ".tmp/confirm-" + info.project.name + ".png" });
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(start).toBeFocused();
+  await expect(button(page, /Resume practice/)).toBeVisible();
+  await start.click();
+  await dialog.getByText("Start new session").click();
+  await expect(button(page, "Reveal answer")).toBeVisible();
+  await button(page, "Pause").click();
+  await button(page, "Reset sample").click();
+  await expect(dialog).toHaveAccessibleName("Reset sample notebook?");
+  await dialog.getByText("Cancel").click();
+  await expect(button(page, /Resume practice/)).toBeVisible();
+  await button(page, "Reset sample").click();
+  await dialog.getByText("Reset sample", { exact: true }).click();
+  await expect(button(page, "Start session")).toBeVisible();
 });

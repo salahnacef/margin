@@ -1,8 +1,10 @@
+import type { Confirmation } from "./confirmation";
 import type { Study, Run, Item } from "../lib/study";
 import { Check } from "lucide-react";
 export type Screen = "Practice" | "Revise" | "Missed" | "Library" | "Session";
 export type Controls = {
   s: Study;
+  ask: (request: Confirmation) => void;
   update: (s: Study) => void;
   go: (screen: Screen, pack?: string, card?: string) => void;
   launch: (items: Item[], mode: Run["mode"]) => void;

@@ -4,6 +4,7 @@ import { createAuthClient } from "better-auth/react";
 import { LogOut, ArrowRight } from "lucide-react";
 import { inspect, progress, start, type Study } from "../lib/study";
 import { download } from "../lib/files";
+import { ConfirmDialog, type Confirmation } from "./confirmation";
 import { Home } from "./home";
 import { Round } from "./round";
 import { Library } from "./library";
@@ -28,6 +29,7 @@ export function Studio({
   authError,
 }: Props) {
   const [s, set] = useState(initial.study);
+  const [request, ask] = useState<Confirmation>();
   const [screen, navigate] = useState<Screen>("Practice");
   const [board, select] = useState<string[]>([]);
   const [error, warn] = useState("");
@@ -51,6 +53,7 @@ export function Studio({
       }
     }
     function visit() {
+      ask(undefined);
       // Keep old bookmarks usable, then store the view in this history entry.
       const legacy = location.hash.slice(1);
       const marginView = legacy || history.state?.marginView || "Practice";
@@ -82,6 +85,7 @@ export function Studio({
           !waiting.current
         ) {
           revision.current = newer.revision;
+          ask(undefined);
           set(newer.study);
         }
       } catch {
@@ -166,16 +170,19 @@ export function Studio({
     }
   };
   const launch: Controls["launch"] = (items, mode) => {
-    if (
-      s.run &&
-      s.run.phase !== "summary" &&
-      !confirm(
-        "Replace your paused session? Completed answers stay in your history.",
-      )
-    )
-      return;
-    update({ ...s, run: start(mode, items) });
-    go("Session");
+    const begin = () => {
+      update({ ...s, run: start(mode, items) });
+      go("Session");
+    };
+    if (s.run && s.run.phase !== "summary") {
+      ask({
+        title: "Replace paused session?",
+        detail:
+          "You won’t be able to resume this session. Completed answers will stay in your history.",
+        action: mode === "quiz" ? "Start new quiz" : "Start new session",
+        accept: begin,
+      });
+    } else begin();
   };
   async function account() {
     try {
@@ -196,7 +203,7 @@ export function Studio({
       loginFail(true);
     }
   }
-  const controls = { s, update, go, launch };
+  const controls = { s, update, go, launch, ask };
   const missed = [...progress(s).values()].filter((p) => p.weak).length;
   const tab: Screen = screen === "Session" && !s.run ? "Practice" : screen;
   return (
@@ -338,14 +345,18 @@ export function Studio({
             <span>Sample notebook. Changes stay in this tab.</span>
             <button
               type="button"
-              onClick={() => {
-                if (
-                  confirm("Reset all sample progress and imports in this tab?")
-                ) {
-                  storage().removeItem(cacheKey);
-                  location.assign("/?sample=1");
-                }
-              }}
+              onClick={() =>
+                ask({
+                  title: "Reset sample notebook?",
+                  detail:
+                    "This clears your progress and imported lessons in this sample tab. Your personal notebook stays unchanged.",
+                  action: "Reset sample",
+                  accept: () => {
+                    storage().removeItem(cacheKey);
+                    location.assign("/?sample=1");
+                  },
+                })
+              }
             >
               Reset sample
             </button>
@@ -358,6 +369,9 @@ export function Studio({
           </span>
         )}
       </footer>
+      {request && (
+        <ConfirmDialog request={request} dismiss={() => ask(undefined)} />
+      )}
     </>
   );
 }
