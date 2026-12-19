@@ -1,5 +1,4 @@
-import "@fontsource-variable/figtree";
-import "@fontsource-variable/instrument-sans";
+import "@fontsource-variable/archivo";
 import "./style.css";
 export const metadata = {
   title: "Margin — Study notebook",

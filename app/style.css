@@ -1,27 +1,24 @@
-/* Hallmark · shape: app screen · genre: atmospheric · theme: Ribbon (deal 1/3, seed margin-personal-study-app-ec08·3ad6468a·2026-12-17·r0)
- * nav: notebook tabs · signature: ordered recall rounds in the margin · states: loading, empty, error, full · ribbon: dawn
- * axes: light/grotesk-sans/chromatic-teal · posture: committed · contrast: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V4 · weakest: S, brought the lesson order and missed details onto the ruled margin itself */
-/* Hallmark · waive 39b · each topic is a two-line selectable list row with a checkbox · the whole row toggles a topic for practice, so the subtitle remains an easy touch target */
-/* Hallmark · answered F4 · Open board is a text link and Done is the primary action, selected topics and tabs are state indicators */
 @import url("../tokens.css");
 @import url("../base.css");
 :root {
-  --display-weight: 550;
-  --color-paper: #f8f7f2;
-  --color-ink: #202623;
-  --color-muted: #646963;
-  --color-rule: #d8d9d0;
-  --color-accent: #086958;
-  --color-accent-soft: #deeee7;
-  --color-focus: #0c7464;
-  --color-error: #993420;
-  --sheet: #fffefa;
-  --margin: #dc9278;
-  --rule: #e4e6de;
-  --missing: #fff1e9;
-  --shade: 0 2px 3px #312c2010, 0 10px 24px #312c2008;
-  --paper-edge: inset 0 0 0 1px #deded3;
+  --font-body: "Archivo Variable", sans-serif;
+  --font-display: var(--font-body);
+  --color-paper: #fafaf8;
+  --color-ink: #131415;
+  --color-muted: #595c5e;
+  --color-accent: #d22d18;
+  --color-accent-ink: white;
+  --red: #e03219;
+  --color-rule: #c9c9c6;
+  --color-paper-3: #e8e8e5;
+  --color-focus: var(--color-accent);
+  --color-error: #9a2113;
+  --color-accent-soft: #fff1ec;
+  --sheet: #fff;
+  --margin: var(--red);
+  --missing: #fff1ec;
+  --rule: var(--color-rule);
+  --display-weight: 600;
 }
 body {
   min-height: 100dvh;
@@ -131,11 +128,8 @@ strong {
   white-space: pre-line;
 }
 .wrap {
-  width: min(1120px, 90%);
+  width: min(1080px, 88%);
   margin-inline: auto;
-}
-header {
-  border-bottom: 1px solid var(--color-rule);
 }
 .mast,
 .line,
@@ -148,63 +142,57 @@ footer {
   display: flex;
   align-items: center;
 }
-.mast,
 .line,
 .heading,
 footer {
   justify-content: space-between;
-  gap: var(--space-md);
+  gap: 16px;
 }
 .mast {
-  min-height: 80px;
+  width: 90%;
+  min-height: 84px;
+  gap: 36px;
+  border-bottom: 1px solid var(--color-ink);
+  font-size: 15px;
 }
 .brand {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-sm);
-  font: 650 1.62rem var(--font-display);
-  letter-spacing: -0.055em;
-  color: var(--color-ink);
+  font: 600 30px/1.06 var(--font-display);
+  letter-spacing: -0.04em;
+  color: inherit;
   text-decoration: none;
-}
-.brand svg {
-  color: var(--color-accent);
+  margin-right: 44px;
 }
 nav {
-  gap: var(--space-sm);
+  gap: 36px;
   align-self: stretch;
 }
-nav button {
+nav button,
+.account button {
+  padding: 0;
+  font-weight: 500;
   position: relative;
-  font-size: 0.98rem;
   color: var(--color-muted);
   border-radius: 0;
 }
 nav button[aria-current] {
-  color: var(--color-accent);
+  color: var(--color-ink);
 }
 nav button[aria-current]::after {
   content: "";
   position: absolute;
-  inset: auto 10px -1px;
-  height: 3px;
-  background: var(--color-accent);
-}
-nav b {
-  font-size: 0.86rem;
-  color: var(--color-accent);
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--red);
 }
 .account {
-  gap: var(--space-md);
-  font-size: 0.95rem;
-}
-.account small {
-  padding-right: var(--space-md);
-  border-right: 1px solid var(--color-rule);
+  margin-left: auto;
+  gap: 32px;
 }
 .account a {
   text-decoration: none;
   min-height: 44px;
+  font-weight: 500;
+  color: inherit;
 }
 main.wrap {
   padding-block: 80px 80px;
@@ -626,41 +614,46 @@ textarea {
   }
 }
 @media (max-width: 1050px) {
-  .wrap {
-    width: 92%;
+  .mast {
+    width: 94%;
+    gap: 24px;
   }
-  .split {
-    gap: 5%;
+  .brand {
+    margin: 0;
   }
   nav {
-    gap: 0;
-  }
-  nav button {
-    padding: 0 var(--space-xs);
+    gap: 20px;
   }
   .account {
-    gap: var(--space-xs);
-  }
-  .account small {
-    padding-right: var(--space-sm);
+    gap: 16px;
   }
 }
 @media (max-width: 900px) {
   .mast {
-    flex-wrap: wrap;
-    padding-top: var(--space-md);
-    gap: var(--space-2xs);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto 44px;
+    gap: 0;
+    min-height: 108px;
+    padding: 0 20px;
+    width: 100%;
   }
   nav {
-    order: 3;
-    flex: 0 0 100%;
+    grid-column: 1/-1;
+    grid-row: 2;
     justify-content: space-between;
+    gap: 0;
   }
-  nav button {
-    min-height: 54px;
+  .account {
+    grid-area: 1/2;
+    font-size: 14px;
+  }
+  .brand {
+    font-size: 28px;
+    justify-self: start;
   }
   main.wrap {
-    padding-block: 44px;
+    padding-block: 32px;
   }
   .split {
     gap: 28px;
@@ -676,8 +669,9 @@ textarea {
   }
 }
 @media (max-width: 760px) {
-  .wrap {
-    width: calc(100% - 36px);
+  main.wrap,
+  footer.wrap {
+    width: calc(100% - 40px);
   }
   main.wrap {
     padding-block: 32px 52px;
@@ -762,13 +756,6 @@ textarea {
   .account {
     font-size: 0.9rem;
   }
-  .brand {
-    font-size: 1.38rem;
-    gap: var(--space-xs);
-  }
-  .brand svg {
-    width: 26px;
-  }
   .order button {
     width: 44px;
   }
@@ -809,9 +796,6 @@ textarea {
   }
   .topic {
     gap: var(--space-sm);
-  }
-  .brand {
-    margin-right: auto;
   }
   .order li {
     min-height: 46px;

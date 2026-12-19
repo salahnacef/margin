@@ -1,14 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { createAuthClient } from "better-auth/react";
-import {
-  LogOut,
-  ArrowRight,
-  NotebookPen,
-  BookOpen,
-  Bookmark,
-  LibraryBig,
-} from "lucide-react";
+import { LogOut, ArrowRight } from "lucide-react";
 import { inspect, progress, start, type Study } from "../lib/study";
 import { download } from "../lib/files";
 import { Home } from "./home";
@@ -17,12 +10,7 @@ import { Library } from "./library";
 import { Missed, Revise } from "./revise";
 import type { Controls, Screen } from "./ui";
 
-const screens = {
-  Practice: NotebookPen,
-  Revise: BookOpen,
-  Missed: Bookmark,
-  Library: LibraryBig,
-};
+const screens = ["Practice", "Revise", "Missed", "Library"] as const;
 type Snapshot = { revision: number; study: Study };
 type Props = {
   initial: Snapshot;
@@ -65,7 +53,7 @@ export function Studio({
     function visit() {
       const [tab, ...args] = location.hash.slice(1).split("/");
       navigate(
-        tab === "Session" || Object.hasOwn(screens, tab)
+        tab === "Session" || screens.some((name) => name === tab)
           ? (tab as Screen)
           : "Practice",
       );
@@ -207,17 +195,10 @@ export function Studio({
       <header>
         <div className="wrap mast">
           <a className="brand" aria-label="Margin home" href="#Practice">
-            <svg viewBox="0 0 34 36" width="32" height="34" aria-hidden>
-              <path
-                fill="currentColor"
-                d="M2 5 10 2v28l-8 3zm11-1 8 3v26l-8-3zm11 3 8-4v26l-8 4z"
-              />
-            </svg>
             Margin
           </a>
-          <nav>
-            {(Object.keys(screens) as (keyof typeof screens)[]).map((name) => {
-              const Icon = screens[name];
+          <nav aria-label="Study">
+            {screens.map((name) => {
               return (
                 <button
                   type="button"
@@ -230,9 +211,8 @@ export function Studio({
                   }
                   disabled={!s.packs.length && name !== "Library"}
                 >
-                  <Icon />
                   {name}
-                  {name === "Missed" && missed > 0 && <b>{missed}</b>}
+                  {name === "Missed" && missed > 0 && <span>({missed})</span>}
                 </button>
               );
             })}
