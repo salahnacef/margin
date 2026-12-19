@@ -24,12 +24,26 @@ test("practice, pause, resume, multi-answer feedback, missed details and CSV", a
     path: ".tmp/" + testInfo.project.name + ".png",
     fullPage: true,
   });
+  await expect(page.locator(".brand")).toHaveText("Margin");
+  await expect(page.locator(".brand svg")).toHaveCount(0);
+  await expect(page.locator(".timing")).toHaveText(["00:00", "03:20", "06:40"]);
   await button(page, "Move AI up").click();
+  await expect(page.locator(".subject").first()).toContainText("AI");
   await button(page, "Start session").click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "overlap",
   );
+  await fits(page);
+  await page.screenshot({
+    path: ".tmp/question-" + testInfo.project.name + ".png",
+    fullPage: true,
+  });
   await button(page, "Reveal answer").click();
+  await page.screenshot({
+    path: ".tmp/answer-" + testInfo.project.name + ".png",
+    fullPage: true,
+    animations: "disabled",
+  });
   await button(page, /Increasing overlap/).click();
   await button(page, "Pause").click();
   await page.reload();
@@ -51,6 +65,11 @@ test("practice, pause, resume, multi-answer feedback, missed details and CSV", a
   await expect(page.getByText("Correct (guessed)")).toBeVisible();
   await fits(page);
   await button(page, /^Missed/).click();
+  await fits(page);
+  await page.screenshot({
+    path: ".tmp/missed-" + testInfo.project.name + ".png",
+    fullPage: true,
+  });
   await expect(page.getByText(/Increasing overlap/)).toBeVisible();
   const download = page.waitForEvent("download");
   await button(page, "Export missed CSV").click();
@@ -70,8 +89,13 @@ test("practice, pause, resume, multi-answer feedback, missed details and CSV", a
 });
 test("imports a follow-up, rejects duplicates, and restores a backup", async ({
   page,
-}) => {
+}, testInfo) => {
   await button(page, "Library").click();
+  await fits(page);
+  await page.screenshot({
+    path: ".tmp/library-" + testInfo.project.name + ".png",
+    fullPage: true,
+  });
   const file = page.locator("input[type=file]");
   await file.setInputFiles("samples/follow-up.json");
   await button(page, "Add to library").click();
@@ -141,4 +165,47 @@ test("browser notebook starts empty, keeps real imports isolated and validates m
   await expect(page.locator(".notes h2")).toHaveText("Cache");
   await page.goto("/?sample=1#Library");
   await expect(page.getByText("3 lessons")).toBeVisible();
+});
+test("session timing updates immediately and motion follows the input method", async ({
+  page,
+}) => {
+  const hand = page.locator(".dial g");
+  const reduced = await page.evaluate(
+    () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  await expect(hand).toHaveCSS("transition-duration", "0s");
+  await button(page, "Clear all").click();
+  await expect(button(page, "Start session")).toBeDisabled();
+  await expect(hand).toHaveCSS("transition-duration", reduced ? "0s" : "0.16s");
+  await expect(page.locator(".meta strong")).toHaveText("0 min");
+  await button(page, /Classification metrics/).press("Space");
+  await expect(hand).toHaveCSS("transition-duration", "0s");
+  await expect(page.locator(".meta strong")).toHaveText("4 min");
+  await expect(page.locator(".selected .timing")).toHaveText(["00:00"]);
+  await button(page, "Select all").click();
+  await expect(page.locator(".meta strong")).toHaveText("10 min");
+  // Sample at the click itself, before the 160ms swap can finish.
+  const countSwaps = async (input: "pointer" | "keyboard") => {
+    await page.evaluate(() => {
+      window.addEventListener(
+        "click",
+        () => {
+          document.body.dataset.swaps = String(
+            document.getAnimations().filter((a) => a.id === "reorder").length,
+          );
+        },
+        { once: true },
+      );
+    });
+    if (input === "pointer") await button(page, "Move AI up").click();
+    else await button(page, "Move AI down").press("Enter");
+    return Number(await page.locator("body").getAttribute("data-swaps"));
+  };
+  expect(await countSwaps("pointer")).toBe(reduced ? 0 : 4);
+  await expect(page.locator(".subject").first()).toContainText("AI");
+  expect(await countSwaps("keyboard")).toBe(0);
+  await expect(page.locator(".subject").first()).toContainText("System Design");
+  await button(page, "Start session").press("Enter");
+  await button(page, "Reveal answer").press("Enter");
+  await expect(page.locator(".answer")).toHaveCSS("transition-duration", "0s");
 });
