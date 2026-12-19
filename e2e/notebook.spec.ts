@@ -262,12 +262,13 @@ test("focused quiz keeps the clock centered and question count aligned", async (
   await button(page, "Focused quiz").click();
   const select = page.getByLabel("Number of questions");
   await select.click();
-  await expect(select).toHaveCSS("outline-style", "none");
+  await expect(select).toHaveCSS("outline", "rgb(210, 45, 24) solid 2px");
+  await expect(select).toHaveCSS("outline-offset", "3px");
   await page.keyboard.press("Escape");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Shift+Tab");
   await expect(select).toBeFocused();
-  await expect(select).toHaveCSS("outline-color", "rgb(19, 20, 21)");
+  await expect(select).toHaveCSS("outline-color", "rgb(210, 45, 24)");
   const center = async (selector: string) =>
     page.locator(selector).evaluate((el) => {
       const rect = el.getBoundingClientRect();
