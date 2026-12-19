@@ -1,7 +1,7 @@
 import "@fontsource-variable/archivo";
 import "./style.css";
 export const metadata = {
-  title: "Margin — Study notebook",
+  title: "Margin",
   description:
     "Practice technical concepts with recall cards, visual boards and focused quizzes.",
 };
