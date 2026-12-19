@@ -968,3 +968,24 @@ textarea {
     display: block;
   }
 }
+
+/* Only direct interactions get motion. Keyboard use stays immediate. */
+[data-pointer] :is(.answer, .reviewed p, .tick.yes svg) {
+  transition: opacity var(--dur-micro) var(--ease-out);
+  @starting-style {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-pointer] .dial g {
+    transform-box: view-box;
+    transform-origin: center;
+    transition: transform var(--dur-short) var(--ease-in-out);
+  }
+  [data-pointer] :is(.primary, .file) {
+    transition: transform var(--dur-micro) var(--ease-out);
+  }
+  [data-pointer] :is(.primary, .file):active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { ArrowRight, Check, X, Eye, Flag, Pause, BookOpen } from "lucide-react";
+import { ArrowRight, Check, X, Flag, Pause, BookOpen } from "lucide-react";
 import { Tick, toggle, count, type Controls } from "./ui";
 import { correct, lookup, submit } from "../lib/study";
 export function Round({ s, go, update }: Controls) {
@@ -118,13 +118,14 @@ export function Round({ s, go, update }: Controls) {
                 className="primary"
                 onClick={() => modify({ phase: "reveal" })}
               >
-                <Eye />
-                Reveal answer
+                Reveal answer <ArrowRight />
               </button>
             </>
           ) : (
             <>
-              <p>{card.summary}</p>
+              <p key="answer" className="answer">
+                {card.summary}
+              </p>
               <h2>Mark only what you missed</h2>
               {card.details.map((d) => (
                 <button

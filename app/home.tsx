@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   ArrowRight,
   ChevronUp,
@@ -52,10 +53,47 @@ export function Home({ s, update, launch, go }: Controls) {
     quiz ? s.packs.find((p) => p.id === v)!.lesson : v;
   const change = (values: string[]) =>
     quiz ? setLessons(values) : update({ ...s, topics: values });
+  const table = useRef<HTMLDivElement>(null);
   const move = (i: number, by: number) => {
     const copy = selection.slice();
     copy.splice(i + by, 0, ...copy.splice(i, 1));
-    change(copy);
+    const list = table.current;
+    if (
+      !list?.closest("[data-pointer]") ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      change(copy);
+      return;
+    }
+    // Move just the two labels and counts. Keep the time axis and controls fixed.
+    const labels = [i, i + by].flatMap((index) =>
+      Array.from(
+        list.children[index].querySelectorAll<HTMLElement>(
+          ".subject, .available",
+        ),
+      ),
+    );
+    const tops = labels.map((el) => el.getBoundingClientRect().top);
+    labels.forEach((el) =>
+      el.getAnimations().forEach((animation) => animation.cancel()),
+    );
+    flushSync(() => change(copy));
+    const style = getComputedStyle(list);
+    const duration = parseFloat(style.getPropertyValue("--dur-short"));
+    const easing = style.getPropertyValue("--ease-in-out").trim();
+    const distances = labels.map(
+      (el, n) => tops[n] - el.getBoundingClientRect().top,
+    );
+    labels.forEach((el, n) => {
+      if (distances[n])
+        el.animate(
+          [
+            { transform: "translateY(" + distances[n] + "px)" },
+            { transform: "translateY(0)" },
+          ],
+          { duration, easing, id: "reorder" },
+        );
+    });
   };
   const questions = selection
     .flatMap((id) =>
@@ -158,7 +196,7 @@ export function Home({ s, update, launch, go }: Controls) {
           {selection.length === rows.length ? "Clear all" : "Select all"}
         </button>
       </div>
-      <div className="timetable">
+      <div className="timetable" ref={table}>
         {ordered.map((v, i) => {
           const group = pool.filter((x) =>
             quiz ? x.pack.id === v : x.pack.topic === v,

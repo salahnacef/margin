@@ -250,7 +250,23 @@ export function Studio({
           </div>
         </div>
       </header>
-      <main ref={main} tabIndex={-1} className="wrap">
+      <main
+        onPointerDownCapture={(e) => {
+          e.currentTarget.dataset.pointer = "";
+        }}
+        onKeyDownCapture={(e) => {
+          if (!e.currentTarget.hasAttribute("data-pointer")) return;
+          delete e.currentTarget.dataset.pointer;
+          for (const animation of e.currentTarget.getAnimations({
+            subtree: true,
+          })) {
+            if (animation.id === "reorder") animation.cancel();
+          }
+        }}
+        ref={main}
+        tabIndex={-1}
+        className="wrap"
+      >
         {loginError && (
           <p role="alert" className="error">
             Sign-in failed. Use the verified owner account.
