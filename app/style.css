@@ -137,6 +137,7 @@ footer {
   margin-right: 44px;
 }
 nav {
+  align-items: stretch;
   gap: 36px;
   align-self: stretch;
 }
@@ -258,6 +259,30 @@ textarea {
 }
 select {
   max-width: min(100%, 390px);
+}
+/* Let long lesson names wrap while retaining the platform picker and keyboard controls. */
+.lesson-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  width: min(100%, 390px);
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-rule);
+  background: var(--sheet);
+}
+.lesson-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.lesson-picker:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
 }
 label select {
   margin-top: var(--space-xs);
@@ -643,7 +668,7 @@ textarea {
   .account {
     font-size: 0.9rem;
   }
-  .heading select {
+  .lesson-picker {
     width: 100%;
   }
   footer {

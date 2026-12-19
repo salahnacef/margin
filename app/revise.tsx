@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   ArrowDown,
+  ChevronDown,
   ArrowRight,
   ArrowUpRight,
   Eye,
@@ -45,20 +46,27 @@ export function Revise({
     <>
       <div className="heading">
         <h1>Revision boards</h1>
-        <select
-          aria-label="Lesson"
-          value={pack.id}
-          onChange={(e) => {
-            setShown(false);
-            go("Revise", e.target.value);
-          }}
-        >
-          {s.packs.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.lesson} ({p.course})
-            </option>
-          ))}
-        </select>
+        <div className="lesson-picker">
+          <span aria-hidden="true">
+            {pack.lesson}
+            <small>{pack.course}</small>
+          </span>
+          <ChevronDown aria-hidden="true" />
+          <select
+            aria-label="Lesson"
+            value={pack.id}
+            onChange={(e) => {
+              setShown(false);
+              go("Revise", e.target.value);
+            }}
+          >
+            {s.packs.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.lesson} ({p.course})
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
       <div className="split board">
         <section>

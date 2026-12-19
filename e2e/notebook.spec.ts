@@ -26,6 +26,14 @@ test("practice, pause, resume, multi-answer feedback, missed details and CSV", a
   });
   await expect(page.locator(".brand")).toHaveText("Margin");
   await expect(page.locator(".brand svg")).toHaveCount(0);
+  const markerGap = await page
+    .locator("nav [aria-current]")
+    .evaluate(
+      (el) =>
+        el.closest(".mast")!.getBoundingClientRect().bottom -
+        el.getBoundingClientRect().bottom,
+    );
+  expect(markerGap).toBeLessThanOrEqual(1);
   await expect(page.locator(".timing")).toHaveText(["00:00", "03:20", "06:40"]);
   await button(page, "Move AI up").click();
   await expect(page.locator(".subject").first()).toContainText("AI");
@@ -86,6 +94,15 @@ test("practice, pause, resume, multi-answer feedback, missed details and CSV", a
     path: ".tmp/board-" + testInfo.project.name + ".png",
     fullPage: true,
   });
+  const lesson = page.getByRole("combobox", { name: "Lesson" });
+  await lesson.selectOption({ index: 2 });
+  await expect(page.locator(".lesson-picker span")).toContainText(
+    "Classification metrics",
+  );
+  await expect(page.locator(".lesson-picker small")).toHaveText(
+    "AI Practitioner",
+  );
+  await fits(page);
 });
 test("imports a follow-up, rejects duplicates, and restores a backup", async ({
   page,
