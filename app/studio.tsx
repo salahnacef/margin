@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createAuthClient } from "better-auth/react";
 import { LogOut, ArrowRight } from "lucide-react";
 import { inspect, progress, start, type Study } from "../lib/study";
+import { readLocal, writeLocal } from "../lib/local";
 import { download } from "../lib/files";
 import { ConfirmDialog, type Confirmation } from "./confirmation";
 import { Home } from "./home";
@@ -35,6 +36,8 @@ export function Studio({
   const [error, warn] = useState("");
   const [pending, saving] = useState(false);
   const [loginError, loginFail] = useState(authError);
+  const savedState = useRef(initial);
+  const [ready, setReady] = useState(mode !== "local");
   const revision = useRef(initial.revision);
   const waiting = useRef<Study | null>(null);
   const busy = useRef(false);
@@ -44,7 +47,23 @@ export function Studio({
   const storage = () => (sample ? sessionStorage : localStorage);
   const main = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (!cloud) {
+    let active = true;
+    if (mode === "local") {
+      readLocal()
+        .then((value) => {
+          if (active) {
+            savedState.current = value;
+            set(value.study);
+            setReady(true);
+          }
+        })
+        .catch(() => {
+          if (active)
+            warn(
+              "Could not open this browser’s notebook. Check available storage and reload. Your original data is unchanged.",
+            );
+        });
+    } else if (!cloud) {
       try {
         const saved = storage().getItem(cacheKey);
         if (saved) set(inspect(JSON.parse(saved)));
@@ -104,6 +123,7 @@ export function Studio({
     window.addEventListener("focus", refresh);
     window.addEventListener("beforeunload", guard);
     return () => {
+      active = false;
       window.removeEventListener("popstate", visit);
       window.removeEventListener("focus", refresh);
       window.removeEventListener("beforeunload", guard);
@@ -116,6 +136,12 @@ export function Studio({
     try {
       while (waiting.current) {
         const value: Study = waiting.current;
+        if (mode === "local") {
+          const revision = await writeLocal(savedState.current, value);
+          savedState.current = { revision, study: value };
+          if (waiting.current === value) waiting.current = null;
+          continue;
+        }
         const response = await fetch("/api/study", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -136,7 +162,11 @@ export function Studio({
       }
       warn("");
     } catch {
-      warn("Changes are not synced. Check your connection and retry.");
+      warn(
+        mode === "local"
+          ? "Could not save. Check storage or changes in another tab. Back up before reloading."
+          : "Changes are not synced. Check your connection and retry.",
+      );
     } finally {
       busy.current = false;
       saving(false);
@@ -144,7 +174,7 @@ export function Studio({
   }
   function update(value: Study) {
     set(value);
-    if (cloud) {
+    if (!sample) {
       waiting.current = value;
       void flush();
     } else
@@ -203,6 +233,18 @@ export function Studio({
       loginFail(true);
     }
   }
+  if (!ready)
+    return (
+      <main className="wrap">
+        <h1>Margin</h1>
+        <p role="status">{error || "Opening your notebook…"}</p>
+        {error && (
+          <button type="button" onClick={() => location.reload()}>
+            Reload
+          </button>
+        )}
+      </main>
+    );
   const controls = { s, update, go, launch, ask };
   const missed = [...progress(s).values()].filter((p) => p.weak).length;
   const tab: Screen = screen === "Session" && !s.run ? "Practice" : screen;
