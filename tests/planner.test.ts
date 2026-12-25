@@ -90,3 +90,36 @@ test("mixed practice records one recall for several questions on the same card",
       .missed,
   ).toBeNull();
 });
+test("a completed mixed-category session advances each participating category only once", () => {
+  const other = parsePack({ ...p, id: "other", course: "Another category" });
+  let state: Study = { ...s, packs: [p, other] };
+  const [x, y] = catalog(state)[1].subjects[0].items;
+  for (const i of [a, x]) state = answer(answer(state, i), i);
+  state = answer(state, b);
+  state = { ...state, run: start("quiz", [b, y]) };
+  state = submit(state, [0, 1], false);
+  expect(reviews(state).rank(a)).toBe(3);
+  expect(reviews(state).rank(x)).toBe(3);
+  state = submit(
+    { ...state, run: { ...state.run!, phase: "choose" } },
+    [0, 1],
+    false,
+  );
+  expect(reviews(state).rank(a)).toBe(0);
+  expect(reviews(state).rank(x)).toBe(3);
+  state = answer(state, y, false, "practice");
+  expect(reviews(state).rank(x)).toBe(0);
+  const last = state.history.at(-1)!;
+  expect(() =>
+    inspect({ ...state, history: [...state.history, last] }),
+  ).toThrow("Repeated submission");
+});
+test("a wrong answer resets the two distinct successes needed for mastery", () => {
+  let state = answer(s, a);
+  state = submit({ ...state, run: start("quiz", [a]) }, [0], true);
+  expect(reviews(state).rank(a)).toBe(1);
+  state = answer(state, a);
+  expect(reviews(state).rank(a)).toBe(1);
+  state = answer(state, a);
+  expect(reviews(state).rank(a)).toBe(3);
+});
