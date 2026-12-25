@@ -153,6 +153,19 @@ export function Round({ s, go, update }: Controls) {
       ) : (
         <>
           <h1>{q.prompt}</h1>
+          {feedback &&
+            q.references?.map((link, i) => (
+              <p key={link}>
+                <a
+                  className="link"
+                  href={link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Source {i + 1} · {new URL(link).hostname}
+                </a>
+              </p>
+            ))}
           {!feedback ? (
             <p>{multi ? "Choose all that apply." : "Choose one answer."}</p>
           ) : (

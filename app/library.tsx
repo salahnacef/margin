@@ -2,7 +2,16 @@ import { useState } from "react";
 import { FileUp, Download, ArrowRight, Copy } from "lucide-react";
 import { parsePack, addPack, type Pack } from "../lib/pack";
 import { inspect, type Study } from "../lib/study";
-import { authorPrompt, coachPrompt, download, csv } from "../lib/files";
+import { mergeBank, exportBank } from "../lib/certification";
+import { plan, subject } from "../lib/planner";
+import {
+  expandPrompt,
+  certCsv,
+  authorPrompt,
+  coachPrompt,
+  download,
+  csv,
+} from "../lib/files";
 import { type Controls, count } from "./ui";
 
 function Prompt({ text, label }: { text: string; label: string }) {
@@ -35,27 +44,35 @@ function Prompt({ text, label }: { text: string; label: string }) {
     </details>
   );
 }
-type Preview = { restore: Study } | { pack: Pack };
+type Preview =
+  | { restore: Study }
+  | { pack: Pack }
+  | { edition: ReturnType<typeof mergeBank>; base: Pack[] };
 export function Library({ s, update, go, ask }: Controls) {
   const [preview, setPreview] = useState<Preview>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const banks = new Map(
+    s.packs.flatMap((p) =>
+      p.certification ? [[p.certification, p] as const] : [],
+    ),
+  );
   async function read(file: File) {
     setPreview(undefined);
     setError("");
     setBusy(true);
     try {
-      if (file.size > 3900000)
-        throw Error("Choose a JSON file smaller than 3.9 MB.");
       const raw = JSON.parse(await file.text());
       if (raw?.format === "margin-1") {
         setPreview({ restore: inspect(raw) });
         return;
       }
+      if (raw?.version === 2) {
+        setPreview({ edition: mergeBank(s.packs, raw), base: s.packs });
+        return;
+      }
       const pack = parsePack(raw);
-      const library = addPack(s.packs, pack);
-      if (new Blob([JSON.stringify({ ...s, packs: library })]).size > 3900000)
-        throw Error("This import would exceed the sync limit.");
+      addPack(s.packs, pack);
       setPreview({ pack });
     } catch (e) {
       setError(
@@ -71,6 +88,42 @@ export function Library({ s, update, go, ask }: Controls) {
   }
   function confirmImport() {
     if (!preview) return;
+    if ("edition" in preview) {
+      if (preview.base !== s.packs) {
+        setPreview(undefined);
+        setError(
+          "Your library changed. Choose the file again to review additions.",
+        );
+        return;
+      }
+      const { bank, packs, added } = preview.edition;
+      ask({
+        title: "Add " + bank.title + "?",
+        detail:
+          count(added, "new question") +
+          " will be added. Existing material, answers and paused sessions stay in place.",
+        action: "Import certification",
+        accept: () => {
+          const first = packs[0];
+          update({
+            ...s,
+            packs,
+            topics: s.packs.length ? s.topics : [first.topic],
+            counts: s.packs.length
+              ? plan(s).selected
+              : {
+                  [subject(first)]: Math.min(
+                    5,
+                    first.cards.reduce((n, c) => n + c.questions.length, 0),
+                  ),
+                },
+          });
+          setPreview(undefined);
+          go("Practice");
+        },
+      });
+      return;
+    }
     if ("restore" in preview) {
       ask({
         title: "Restore this backup?",
@@ -130,7 +183,34 @@ export function Library({ s, update, go, ask }: Controls) {
       )}
       {preview && (
         <section className="preview">
-          {"restore" in preview ? (
+          {"edition" in preview ? (
+            <>
+              <h2>{preview.edition.bank.title}</h2>
+              <p>
+                Edition {preview.edition.bank.edition} ·{" "}
+                {count(preview.edition.bank.lessons.length, "lesson")}
+              </p>
+              <p>
+                {preview.edition.changed
+                  ? count(preview.edition.cards, "new card") +
+                    " · " +
+                    count(preview.edition.added, "new question")
+                  : "Nothing to add."}{" "}
+                · {count(preview.edition.duplicates, "unchanged question")}
+              </p>
+              {preview.edition.conflicts.length > 0 && (
+                <details>
+                  <summary>
+                    Keeping your originals for{" "}
+                    {count(preview.edition.conflicts.length, "conflict")}
+                  </summary>
+                  {preview.edition.conflicts.map((id) => (
+                    <p key={id}>{id}</p>
+                  ))}
+                </details>
+              )}
+            </>
+          ) : "restore" in preview ? (
             <>
               <h2>Restore backup</h2>
               <p>
@@ -164,7 +244,12 @@ export function Library({ s, update, go, ask }: Controls) {
             </>
           )}
           <div className="actions">
-            <button type="button" className="primary" onClick={confirmImport}>
+            <button
+              type="button"
+              className="primary"
+              disabled={"edition" in preview && !preview.edition.changed}
+              onClick={confirmImport}
+            >
               {"restore" in preview ? "Restore backup" : "Add to library"}
             </button>
             <button type="button" onClick={() => setPreview(undefined)}>
@@ -201,18 +286,66 @@ export function Library({ s, update, go, ask }: Controls) {
           ))}
         </section>
         <aside className="notes">
+          {Array.from(banks, ([code, p]) => (
+            <section key={code}>
+              <h2>{p.title}</h2>
+              <p className="hint">
+                Edition {p.edition} · {code.toUpperCase()}
+              </p>
+              <button
+                type="button"
+                className="link"
+                onClick={() =>
+                  download(
+                    code + ".json",
+                    JSON.stringify(exportBank(s.packs, code), null, 2),
+                  )
+                }
+              >
+                <Download />
+                Complete certification JSON
+              </button>
+              <button
+                type="button"
+                className="link"
+                onClick={() =>
+                  download(code + "-performance.csv", certCsv(s, code))
+                }
+              >
+                <Download />
+                Performance CSV
+              </button>
+              <button
+                type="button"
+                className="link"
+                onClick={() =>
+                  download(code + "-weaknesses.csv", certCsv(s, code, true))
+                }
+              >
+                <Download />
+                Weaknesses CSV
+              </button>
+            </section>
+          ))}
           <h2>Study with ChatGPT</h2>
+          {banks.size > 0 && (
+            <Prompt text={expandPrompt} label="Expand a certification" />
+          )}
           <Prompt text={authorPrompt} label="Turn a transcript into a pack" />
-          <Prompt text={coachPrompt} label="Create follow-up practice" />
-          <button
-            type="button"
-            className="secondary"
-            disabled={!s.history.length}
-            onClick={() => download("margin-results.csv", csv(s))}
-          >
-            <Download />
-            Export results CSV
-          </button>
+          {s.packs.some((p) => !p.certification) && (
+            <>
+              <Prompt text={coachPrompt} label="Create follow-up practice" />
+              <button
+                type="button"
+                className="secondary"
+                disabled={!s.history.length}
+                onClick={() => download("margin-results.csv", csv(s))}
+              >
+                <Download />
+                Export results CSV
+              </button>
+            </>
+          )}
           <h2>Backup</h2>
           <p className="hint">
             Save your lessons, history and active session. Use Import JSON to
