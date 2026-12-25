@@ -165,7 +165,7 @@ Use square corners for actions, board steps and multiple selection. Circles dist
 - **Navigation.** Underline the current page with a 4px red line and the selected mode with a 2px line. Keep both labels in ink.
 - **Actions.** Primary buttons stand at least 56px tall and turn ink on hover. The start action drops to 48px on phones. Secondary and text actions keep a 44px minimum target. Show a 2px focus outline with 3px clearance.
 - **Confirmations.** Use a centered dialog on off-white paper with a 3px ink top rule. Explain what changes and what stays. Focus Cancel first, name the action on the red button and stack the buttons on phones. Escape cancels and returns focus to the trigger.
-- **Timetable.** Fill the first stop and leave later stops open. Mark included topics with a black square and light check. Focused quizzes list lessons without times or reorder controls.
+- **Timetable.** Fill the first stop and leave later stops open. Mark included topics with a black square and light check. Both modes share a topic, category and subject hierarchy. Keep expand buttons separate from the inclusion controls. Right-align counts beside their available total. Use the same red focus ring as the lesson picker. Focused quizzes hide times and reorder controls.
 - **Revision.** Use a native lesson picker under the wrapping label. Outline the active step in red and show its explanation beside the diagram or below it on phones.
 - **Motion.** Pointer interactions fade in answers and checks over 120ms. Presses shrink primary actions slightly. Dial changes and reordering take 160ms. Reduced motion removes transforms. Keyboard changes are immediate.
 
