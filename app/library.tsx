@@ -258,7 +258,7 @@ export function Library({ s, update, go, ask }: Controls) {
           </div>
         </section>
       )}
-      <div className="split">
+      <div className={banks.size ? "split certified" : "split"}>
         <section>
           <h2>{count(s.packs.length, "lesson")}</h2>
           {!s.packs.length && (
@@ -287,7 +287,7 @@ export function Library({ s, update, go, ask }: Controls) {
         </section>
         <aside className="notes">
           {Array.from(banks, ([code, p]) => (
-            <section key={code}>
+            <section key={code} className="downloads">
               <h2>{p.title}</h2>
               <p className="hint">
                 Edition {p.edition} · {code.toUpperCase()}

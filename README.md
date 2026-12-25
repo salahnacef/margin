@@ -71,7 +71,7 @@ The browser tests use locally installed Chrome by default. Alternatively install
 
 A pack contains one lesson. See [process](samples/rag.json), [architecture](samples/cache.json), [comparison](samples/aws.json) and [follow-up](samples/follow-up.json) examples. A concept map uses `"board": "map"` with optional links. [The validator](lib/pack.ts) defines the format. Keep the same IDs and original wording for existing cards and details. Add new questions with fresh IDs. Give new details their own cards. Imports are additive and duplicate files are rejected.
 
-A mixed session targets six recall and scenario pairs and includes each selected topic. Two out of every three slots favor due material and the remaining slot favors unseen cards, subject to availability. Missed details, incorrect choices and guesses return after 24 hours. Successful independent recall advances through 3, 7, 14 and 30 days. Early retries can reinforce a detail without clearing a weakness. Quiz recognition alone does not advance recall.
+Question priority follows the session rules above. The separate Missed view tracks recall details. A missed detail is due after 24 hours. Successful independent recall advances through 3, 7, 14 and 30 days. Quiz recognition alone does not advance recall.
 
 ## Storage, migration and recovery
 

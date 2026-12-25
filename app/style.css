@@ -1170,3 +1170,22 @@ body:has(.confirmation[open]) {
     line-height: 1.3;
   }
 }
+.downloads {
+  display: grid;
+  justify-items: start;
+  margin-bottom: var(--space-lg);
+}
+.downloads .hint {
+  margin-top: 0;
+}
+@media (max-width: 760px) {
+  .certified > .notes {
+    grid-row: 1;
+    border-top: 0;
+    padding: 0;
+  }
+  .certified > section {
+    border-top: 2px solid var(--color-ink);
+    padding-top: 20px;
+  }
+}
