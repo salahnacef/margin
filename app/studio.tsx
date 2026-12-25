@@ -35,6 +35,7 @@ export function Studio({
   const [screen, navigate] = useState<Screen>("Practice");
   const [board, select] = useState<string[]>([]);
   const [error, warn] = useState("");
+  const [publishing, publish] = useState(false);
   const [pending, saving] = useState(false);
   const [loginError, loginFail] = useState(authError);
   const savedState = useRef(initial);
@@ -176,11 +177,13 @@ export function Studio({
     } finally {
       busy.current = false;
       saving(false);
+      publish(false);
     }
   }
   function update(value: Study) {
     set(value);
     if (!sample) {
+      if (value.packs !== s.packs) publish(true);
       waiting.current = value;
       void flush();
     } else
@@ -239,6 +242,13 @@ export function Studio({
       loginFail(true);
     }
   }
+  if (publishing)
+    return (
+      <main className="wrap">
+        <h1>Study library</h1>
+        <p role="status">Saving your notebook…</p>
+      </main>
+    );
   if (!ready)
     return (
       <main className="wrap">
@@ -300,7 +310,11 @@ export function Studio({
                     : error
                       ? "Unsynced"
                       : "Synced"
-                  : "This browser"}
+                  : pending
+                    ? "Saving…"
+                    : error
+                      ? "Unsaved"
+                      : "This browser"}
             </small>
             {sample && (signedIn || !available) ? (
               <a href={signedIn ? "/" : "/?local=1"}>
