@@ -1,5 +1,13 @@
-import { identity, loadStudy, saveStudy } from "../../../lib/server";
-import { inspect } from "../../../lib/study";
+import { identity, server } from "../../../lib/server";
+import {
+  readCloud,
+  writeCloud,
+  InvalidChange,
+  stage,
+  finishUpload,
+  clearUpload,
+} from "../../../lib/cloud";
+import { z } from "zod";
 const response = (body: unknown, status = 200) =>
   Response.json(body, {
     status,
@@ -8,7 +16,26 @@ const response = (body: unknown, status = 200) =>
 export async function GET(req: Request) {
   const id = await identity(req.headers);
   if (!id) return response({ error: "Sign in again." }, 401);
-  return response(await loadStudy(id));
+  const snapshot = await readCloud(server().db, id);
+  if (new URL(req.url).searchParams.get("since") === String(snapshot.revision))
+    return new Response(null, { status: 204 });
+  const data = new TextEncoder().encode(JSON.stringify(snapshot));
+  let offset = 0;
+  return new Response(
+    new ReadableStream({
+      pull(controller) {
+        if (offset >= data.length) return controller.close();
+        controller.enqueue(data.subarray(offset, offset + 65536));
+        offset += 65536;
+      },
+    }),
+    {
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "private, no-store",
+      },
+    },
+  );
 }
 export async function PUT(req: Request) {
   const id = await identity(req.headers);
@@ -25,20 +52,37 @@ export async function PUT(req: Request) {
       { error: "Library exceeds the sync limit. Download a backup." },
       413,
     );
-  let content, revision;
+  const db = server().db;
   try {
-    const raw = JSON.parse(body);
-    revision = raw.revision;
-    if (!Number.isSafeInteger(revision) || revision < 0) throw Error();
-    content = inspect(raw.study);
-  } catch {
-    return response({ error: "Invalid study data." }, 400);
-  }
-  const next = await saveStudy(id, revision, content);
-  return next
-    ? response({ revision: next })
-    : response(
-        { error: "Another device saved changes. Reload the latest version." },
-        409,
+    let d = JSON.parse(body);
+    const batch = d?.batch === undefined ? undefined : z.uuid().parse(d.batch);
+    if (batch) {
+      if (typeof d.body === "string") {
+        await stage(db, id, batch, z.int().nonnegative().parse(d.part), d.body);
+        return response({ stored: true });
+      }
+      d = JSON.parse(
+        await finishUpload(db, id, batch, z.int().positive().parse(d.parts)),
       );
+    }
+    if (
+      !Number.isSafeInteger(d?.revision) ||
+      !Number.isSafeInteger(d.from) ||
+      !Array.isArray(d.append)
+    )
+      throw new InvalidChange();
+    const next = await writeCloud(db, id, d);
+    if (batch) await clearUpload(db, id, batch).catch(() => {});
+    return next
+      ? response({ revision: next })
+      : response({ error: "Reload the latest version." }, 409);
+  } catch (e) {
+    if (
+      e instanceof InvalidChange ||
+      e instanceof SyntaxError ||
+      e instanceof z.ZodError
+    )
+      return response({ error: "Invalid study data." }, 400);
+    return response({ error: "Could not save your notebook." }, 503);
+  }
 }

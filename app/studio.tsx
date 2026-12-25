@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createAuthClient } from "better-auth/react";
 import { LogOut, ArrowRight } from "lucide-react";
 import { inspect, progress, start, type Study } from "../lib/study";
+import { sync } from "../lib/sync";
 import { readLocal, writeLocal } from "../lib/local";
 import { download } from "../lib/files";
 import { ConfirmDialog, type Confirmation } from "./confirmation";
@@ -37,8 +38,8 @@ export function Studio({
   const [pending, saving] = useState(false);
   const [loginError, loginFail] = useState(authError);
   const savedState = useRef(initial);
-  const [ready, setReady] = useState(mode !== "local");
-  const revision = useRef(initial.revision);
+  const [ready, setReady] = useState(mode === "sample");
+  const revision = useRef(-1);
   const waiting = useRef<Study | null>(null);
   const busy = useRef(false);
   const sample = mode === "sample",
@@ -95,17 +96,24 @@ export function Studio({
     async function refresh() {
       if (!cloud || busy.current || waiting.current) return;
       try {
-        const res = await fetch("/api/study", { cache: "no-store" });
+        const res = await fetch("/api/study?since=" + revision.current, {
+          cache: "no-store",
+        });
         if (!res.ok) throw Error();
+        if (res.status === 204 || !active) return;
         const newer = (await res.json()) as Snapshot;
         if (
+          active &&
           newer.revision > revision.current &&
           !busy.current &&
           !waiting.current
         ) {
           revision.current = newer.revision;
           ask(undefined);
+          savedState.current = newer;
           set(newer.study);
+          setReady(true);
+          warn("");
         }
       } catch {
         warn(
@@ -113,6 +121,7 @@ export function Studio({
         );
       }
     }
+    if (cloud) void refresh();
     const guard = (e: BeforeUnloadEvent) => {
       if (busy.current || waiting.current) {
         e.preventDefault();
@@ -142,11 +151,7 @@ export function Studio({
           if (waiting.current === value) waiting.current = null;
           continue;
         }
-        const response = await fetch("/api/study", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ study: value, revision: revision.current }),
-        });
+        const response = await sync(savedState.current, value);
         if (!response.ok) {
           warn(
             response.status === 409
@@ -158,6 +163,7 @@ export function Studio({
           return;
         }
         revision.current = (await response.json()).revision;
+        savedState.current = { revision: revision.current, study: value };
         if (waiting.current === value) waiting.current = null;
       }
       warn("");

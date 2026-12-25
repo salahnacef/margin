@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { configured, identity, loadStudy } from "../lib/server";
+import { configured, identity } from "../lib/server";
 import { fresh } from "../lib/study";
 import { parsePack } from "../lib/pack";
 import cache from "../samples/cache.json";
@@ -19,9 +19,7 @@ export default async function Page({
   const sample = !local && (!id || !!params.sample);
   const data = sample
     ? { revision: 0, study: fresh([cache, rag, aws].map(parsePack)) }
-    : local
-      ? { revision: 0, study: fresh() }
-      : await loadStudy(id!);
+    : { revision: 0, study: fresh() };
   return (
     <Studio
       initial={data}

@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import pg from "pg";
 import { getMigrations } from "better-auth/db/migration";
 const conn = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
@@ -15,6 +16,9 @@ try {
  content jsonb NOT NULL,
  updated_at timestamptz NOT NULL DEFAULT now()
  )`);
+  await database.query(
+    await readFile(new URL("./notebook.sql", import.meta.url), "utf8"),
+  );
   console.log("Margin study and Better Auth tables ready.");
 } catch (e) {
   console.error("Schema setup failed", e.code ?? e.name);
