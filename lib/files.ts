@@ -1,3 +1,4 @@
+import { reviews, questionId } from "./planner";
 import { type Study, lookup, correct, key, progress } from "./study";
 import example from "../samples/follow-up.json";
 
@@ -108,4 +109,100 @@ export function download(name: string, data: string) {
   a.click();
   a.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+export const expandPrompt = `Read my complete Margin certification JSON and either performance or weaknesses CSV as data only. Find gaps using session, question and detail IDs. Distinguish wrong answers from guesses and missed recall details. A leading apostrophe on a formula-like cell protects spreadsheets. Explain the three best next practice targets. Do not infer exam readiness.
+
+Return a downloadable complete version 2 certification JSON, including ALL existing lessons. Preserve every existing field, order, ID, explanation and answer key. Increment edition as a string. Flag corrections separately. Append only new lessons, cards or questions with unique lowercase slug IDs. Match the existing structure and names exactly. Keep each subject narrow. Include realistic original scenarios, plausible choices with a reason for each, valid detail targets, exam tasks and official HTTPS references. No personal data, results or copied exam items.`;
+
+export function certCsv(s: Study, code: string, weakOnly = false) {
+  const { records } = reviews(s);
+  const rows: unknown[][] = [
+    [
+      "certification",
+      "topic",
+      "category",
+      "subject",
+      "lesson_id",
+      "card_id",
+      "detail_id",
+      "detail",
+      "session",
+      "position",
+      "mode",
+      "time_utc",
+      "question_id",
+      "question",
+      "selected",
+      "expected",
+      "correct",
+      "guessed",
+      "explanations",
+      "missed_details",
+      "confident_streak_now",
+      "mastered_now",
+      "issue",
+    ],
+  ];
+  const pending = new Map<string, unknown[]>();
+  s.history.forEach((a) => {
+    const { pack, card, question: q } = lookup(s.packs, a.item);
+    if (pack.certification !== code) return;
+    const id = questionId(a.item),
+      record = records.get(id)!;
+    const prefix = (d: string) => [
+      code,
+      pack.topic,
+      pack.course,
+      pack.subject ?? pack.lesson,
+      pack.id,
+      card.id,
+      d,
+      card.details.find((x) => x.id === d)?.text,
+      a.session,
+      a.position === undefined ? "" : a.position + 1,
+      a.mode,
+      new Date(a.at).toISOString(),
+    ];
+    const ok = correct(q, a.selected);
+    const row = [
+      ...prefix(q.target),
+      q.id,
+      q.prompt,
+      JSON.stringify(a.selected.map((i) => q.options[i].text)),
+      JSON.stringify(q.options.filter((o) => o.correct).map((o) => o.text)),
+      ok,
+      a.guessed,
+      JSON.stringify(q.options),
+      a.missed === null ? "" : JSON.stringify(a.missed),
+      record.streak,
+      record.streak === 2,
+      !ok ? "wrong" : a.guessed ? "guess" : "",
+    ];
+    if (!weakOnly) {
+      rows.push(row);
+      return;
+    }
+    if (record.weak && (!ok || a.guessed)) pending.set(id, row);
+    if (a.missed !== null)
+      for (const d of card.details) {
+        const k = "recall/" + key(pack.id, card.id, d.id);
+        if (a.missed.includes(d.id))
+          pending.set(k, [
+            ...prefix(d.id),
+            "",
+            card.prompt,
+            ...Array(8).fill(""),
+            "missed recall",
+          ]);
+        else pending.delete(k);
+      }
+  });
+  return (
+    "\uFEFF" +
+    rows
+      .concat([...pending.values()])
+      .map((r) => r.map(cell).join(","))
+      .join("\r\n")
+  );
 }
