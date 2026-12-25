@@ -9,10 +9,13 @@ export const id = z
 const label = z.string().trim().min(1).max(120);
 const prose = z.string().trim().min(1).max(1600);
 const unique = (values: string[]) => new Set(values).size === values.length;
+const source = z.url({ protocol: /^https$/ });
 const question = z
   .strictObject({
     id,
     target: id,
+    tasks: z.array(label).optional(),
+    references: z.array(source).optional(),
     prompt: prose,
     options: z
       .array(z.strictObject({ text: prose, correct: z.boolean(), why: prose }))
@@ -58,6 +61,10 @@ export const packSchema = z
     topic: label,
     course: label,
     lesson: label,
+    subject: label.optional(),
+    certification: id.optional(),
+    edition: label.optional(),
+    title: label.optional(),
     source: z.url({ protocol: /^https$/ }).optional(),
     board: z.enum(["process", "comparison", "architecture", "map"]),
     cards: z.array(card).min(1).max(100),
