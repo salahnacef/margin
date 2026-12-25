@@ -289,7 +289,12 @@ test("typed counts cap at availability, keep focus and restore on reload", async
   expect(hub[0]).toBeCloseTo(dial[0], 0);
   expect(hub[1]).toBeCloseTo(dial[1], 0);
   await page.reload();
-  await expect(page.locator(".meta small")).toContainText("1 scenario");
+  await expect(page.locator(".meta small")).toContainText("1 question");
+  await expect(input).toHaveValue("1");
+  await expect(button(page, "Focused quiz")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });
 test("confirmation dialogs protect paused sessions and sample progress", async ({
   page,

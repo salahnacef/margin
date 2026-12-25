@@ -78,8 +78,10 @@ function Amount({
 }
 
 export function Home({ s, update, launch, go }: Controls) {
-  const [quiz, setQuiz] = useState(false);
-  const [open, expand] = useState<string[]>([]);
+  const quiz = s.quiz ?? false,
+    open = s.expanded ?? [];
+  const setQuiz = (value: boolean) => update({ ...s, quiz: value });
+  const expand = (expanded: string[]) => update({ ...s, expanded });
   const groups = useMemo(() => catalog(s), [s.packs]);
   const rows = [...new Set(groups.map((g) => g.topic))];
   const { items, cards, counts, selected } = useMemo(

@@ -32,6 +32,8 @@ export type Run = z.infer<typeof run>;
 const data = z.strictObject({
   format: z.literal("margin-1"),
   packs: z.array(packSchema),
+  quiz: z.boolean().optional(),
+  expanded: z.array(z.string()).optional(),
   counts: z.record(z.string(), z.number().int().nonnegative()).optional(),
   totals: z.record(z.string(), z.number().int().nonnegative()).optional(),
   topics: z.array(z.string().max(120)),
