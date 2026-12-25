@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useMemo } from "react";
 import { flushSync } from "react-dom";
 import {
   ArrowRight,
@@ -8,7 +8,8 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { type Controls, Tick, count, toggle, age } from "./ui";
-import { choices, practice, progress, lookup } from "../lib/study";
+import { catalog, plan, capacity, type Group } from "../lib/planner";
+import { progress, lookup } from "../lib/study";
 
 function Dial({ minutes }: { minutes: number }) {
   return (
@@ -39,20 +40,93 @@ function offset(seconds: number) {
     .join(":");
 }
 
+function Amount({
+  label,
+  value,
+  max,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  max: number;
+  onChange: (n: number) => void;
+}) {
+  const [draft, setDraft] = useState<string>();
+  return (
+    <label className="quantity">
+      <input
+        aria-label={label + " questions"}
+        type="text"
+        inputMode="numeric"
+        value={draft ?? String(value)}
+        onFocus={(e) => e.currentTarget.select()}
+        onChange={(e) => {
+          const raw = e.target.value;
+          if (!/^\d*$/.test(raw)) return;
+          const n = Math.min(max, Number(raw));
+          setDraft(raw === "" ? "" : String(n));
+          onChange(n);
+        }}
+        onBlur={() => setDraft(undefined)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+      />
+      <span>/ {max}</span>
+    </label>
+  );
+}
+
 export function Home({ s, update, launch, go }: Controls) {
   const [quiz, setQuiz] = useState(false);
-  const [lessons, setLessons] = useState(
-    s.packs.filter((p) => s.topics.includes(p.topic)).map((p) => p.id),
+  const [open, expand] = useState<string[]>([]);
+  const groups = useMemo(() => catalog(s), [s.packs]);
+  const rows = [...new Set(groups.map((g) => g.topic))];
+  const { items, cards, counts, selected } = useMemo(
+    () => plan(s, groups),
+    [s, groups],
   );
-  const [size, setSize] = useState(5);
-  const topics = [...new Set(s.packs.map((p) => p.topic))];
-  const pool = choices(s);
-  const selection = quiz ? lessons : s.topics;
-  const rows = quiz ? s.packs.map((p) => p.id) : topics;
-  const name = (v: string) =>
-    quiz ? s.packs.find((p) => p.id === v)!.lesson : v;
-  const change = (values: string[]) =>
-    quiz ? setLessons(values) : update({ ...s, topics: values });
+  const selection = s.topics;
+  const forTopic = (name: string) => groups.filter((g) => g.topic === name);
+  const sum = (g: Group) =>
+    g.subjects.reduce((n, x) => n + (counts[x.id] ?? 0), 0);
+  function commit(
+    values: Record<string, number>,
+    totals: Record<string, number>,
+    order = selection,
+  ) {
+    const topics = [...new Set([...order, ...rows])].filter((t) =>
+      forTopic(t).some((g) => g.subjects.some((x) => values[x.id] > 0)),
+    );
+    update({ ...s, counts: values, totals, topics });
+  }
+  function check(list: Group[], on: boolean) {
+    const values = { ...selected },
+      totals = { ...s.totals };
+    for (const g of list) {
+      delete totals[g.id];
+      for (const x of g.subjects)
+        values[x.id] = on ? Math.min(5, x.items.length) : 0;
+    }
+    commit(values, totals, list === groups ? rows : selection);
+  }
+  function edit(g: Group, n: number, child?: string) {
+    const values = { ...selected },
+      totals = { ...s.totals };
+    if (child) {
+      delete totals[g.id];
+      for (const x of g.subjects)
+        values[x.id] = x.id === child ? n : (counts[x.id] ?? 0);
+    } else {
+      const any = g.subjects.some((x) => values[x.id]);
+      for (const x of g.subjects)
+        values[x.id] = n && (!any || values[x.id]) ? 1 : 0;
+      if (n) totals[g.id] = n;
+      else delete totals[g.id];
+    }
+    commit(values, totals);
+  }
+  const change = (topics: string[]) => update({ ...s, topics });
   const table = useRef<HTMLDivElement>(null);
   const move = (i: number, by: number) => {
     const copy = selection.slice();
@@ -95,29 +169,22 @@ export function Home({ s, update, launch, go }: Controls) {
         );
     });
   };
-  const questions = selection
-    .flatMap((id) =>
-      pool.filter((row) => row.pack.id === id).flatMap((row) => row.questions),
-    )
-    .sort((a, b) => a.last - b.last);
-  const items = quiz
-    ? questions.slice(0, size).map((q) => q.item)
-    : practice(s, selection);
   const resume = s.run && s.run.phase !== "summary";
   const weak = [...progress(s).values()].filter((p) => p.weak);
 
-  const minutes = Math.ceil((items.length * (quiz ? 60 : 100)) / 60);
-  const schedule = new Map<string, number[]>();
-  for (const [index, item] of items.entries()) {
+  const startTimes = new Map<string, number>(),
+    seen = new Set<string>();
+  let seconds = 0;
+  for (const item of items) {
     const { pack } = lookup(s.packs, item);
-    const id = quiz ? pack.id : pack.topic;
-    const slots = schedule.get(id) ?? [];
-    slots.push(index);
-    schedule.set(id, slots);
+    if (!startTimes.has(pack.topic)) startTimes.set(pack.topic, seconds);
+    const id = item.pack + "/" + item.card;
+    seconds += 60 + (!quiz && !seen.has(id) ? 40 : 0);
+    seen.add(id);
   }
-  const ordered = quiz
-    ? rows
-    : [...selection, ...rows.filter((v) => !selection.includes(v))];
+  const minutes = Math.ceil(seconds / 60);
+  const ordered = [...selection, ...rows.filter((v) => !selection.includes(v))];
+  const all = groups.every((g) => g.subjects.every((x) => selected[x.id]));
   return (
     <>
       <div className="session-title">
@@ -153,28 +220,15 @@ export function Home({ s, update, launch, go }: Controls) {
           <strong>{minutes} min</strong>
           <small>
             {!items.length
-              ? "Select a " + (quiz ? "lesson" : "topic") + " to begin"
+              ? "Select a topic to begin"
               : quiz
                 ? count(items.length, "question")
-                : count(items.length, "recall card") +
+                : count(cards, "recall card") +
                   " and " +
                   count(items.length, "scenario")}
           </small>
         </div>
-        {quiz && (
-          <label>
-            Number of questions
-            <select
-              value={size}
-              onChange={(e) => setSize(Number(e.target.value))}
-            >
-              {[5, 10, 20, 50].map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-            <ChevronDown aria-hidden="true" />
-          </label>
-        )}
+
         <button
           type="button"
           className="primary start"
@@ -187,79 +241,146 @@ export function Home({ s, update, launch, go }: Controls) {
         </button>
       </section>
       <div className="legend">
-        <span>
-          {quiz ? "Lessons" : "Topics"} ({selection.length})
-        </span>
-        <button
-          type="button"
-          onClick={() => change(selection.length === rows.length ? [] : rows)}
-        >
-          {selection.length === rows.length ? "Clear all" : "Select all"}
+        <span>Topics ({selection.length})</span>
+        <button type="button" onClick={() => check(groups, !all)}>
+          {all ? "Clear all" : "Select all"}
         </button>
       </div>
       <div className="timetable" ref={table}>
         {ordered.map((v, i) => {
-          const group = pool.filter((x) =>
-            quiz ? x.pack.id === v : x.pack.topic === v,
-          );
-          const packs = [...new Set(group.map((row) => row.pack))];
-          const slots = schedule.get(v) ?? [];
-          const due = group.filter((c) => c.due).length;
-          const seen = s.history.findLast((a) =>
-            packs.some((p) => p.id === a.item.pack),
-          );
-          const checked = selection.includes(v);
-          const amount = quiz
-            ? count(group.flatMap((g) => g.questions).length, "question")
-            : count(checked ? slots.length : group.length, "card");
-          const subtitle = quiz
-            ? packs[0].course
-            : packs.length === 1
-              ? packs[0].lesson
-              : count(packs.length, "lesson");
+          const list = forTopic(v),
+            checked = selection.includes(v),
+            expanded = open.includes(v);
+          const total = list.reduce((n, g) => n + sum(g), 0);
+          const subtitle =
+            list.length === 1 && list[0].subjects.length === 1
+              ? list[0].subjects[0].name
+              : list.length === 1
+                ? "1 category"
+                : list.length + " categories";
           return (
-            <div key={v} className={"route-row" + (checked ? " selected" : "")}>
-              <button
-                type="button"
-                className="pick"
-                aria-pressed={checked}
-                onClick={() => change(toggle(selection, v))}
-              >
-                {!quiz && (
+            <div
+              key={v}
+              className={"route-block" + (checked ? " selected" : "")}
+            >
+              <div className="route-row">
+                <button
+                  className="pick"
+                  type="button"
+                  aria-expanded={expanded}
+                  onClick={() => expand(toggle(open, v))}
+                >
                   <span className="timing">
-                    {checked ? offset(slots[0] * 100) : ""}
+                    {checked ? offset(startTimes.get(v) ?? 0) : ""}
                   </span>
+                  <span className="subject">
+                    <span>
+                      {v}
+                      <ChevronDown />
+                    </span>
+                    <small>{subtitle}</small>
+                  </span>
+                  <small className="available">
+                    {count(total, "question")}
+                  </small>
+                </button>
+                <button
+                  type="button"
+                  className="topic-check"
+                  aria-pressed={checked}
+                  aria-label={"Select " + v}
+                  onClick={() => check(list, !checked)}
+                >
+                  <Tick on={checked} />
+                </button>
+                {!quiz && (
+                  <div className="moves">
+                    {[-1, 1].map((by) => (
+                      <button
+                        type="button"
+                        key={by}
+                        aria-label={"Move " + v + (by < 0 ? " up" : " down")}
+                        disabled={
+                          !checked || i + by < 0 || i + by >= selection.length
+                        }
+                        onClick={() => move(i, by)}
+                      >
+                        {by < 0 ? <ChevronUp /> : <ChevronDown />}
+                      </button>
+                    ))}
+                  </div>
                 )}
-                <span className="subject">
-                  {name(v)}
-                  <small>{subtitle}</small>
-                </span>
-                <small className="available">
-                  {amount}
-                  {!quiz && (due || seen) ? (
-                    <span>{due ? due + " due" : age(seen!.at)}</span>
-                  ) : null}
-                </small>
-                <Tick on={checked} />
-              </button>
-              {!quiz && (
-                <div className="moves">
-                  <button
-                    type="button"
-                    aria-label={"Move " + v + " up"}
-                    disabled={!checked || i === 0}
-                    onClick={() => move(i, -1)}
-                  >
-                    <ChevronUp />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={"Move " + v + " down"}
-                    disabled={!checked || i === selection.length - 1}
-                    onClick={() => move(i, 1)}
-                  >
-                    <ChevronDown />
-                  </button>
+              </div>
+              {expanded && (
+                <div className="branches">
+                  {list.map((g) => {
+                    const unfolded = open.includes(g.id);
+                    const max =
+                      g.subjects.reduce(
+                        (m, x) => m + (selected[x.id] ? x.items.length : 0),
+                        0,
+                      ) || capacity(g);
+                    return (
+                      <section key={g.id}>
+                        <div className="branch">
+                          <button
+                            type="button"
+                            aria-expanded={unfolded}
+                            onClick={() => expand(toggle(open, g.id))}
+                          >
+                            <ChevronDown />
+                            <span>
+                              {g.name}
+                              <small>
+                                {count(g.subjects.length, "subject")}
+                              </small>
+                            </span>
+                          </button>
+                          <Amount
+                            label={g.name}
+                            value={sum(g)}
+                            max={max}
+                            onChange={(n) => edit(g, n)}
+                          />
+                          <button
+                            type="button"
+                            aria-label={"Select category " + g.name}
+                            aria-pressed={sum(g) > 0}
+                            onClick={() => check([g], !sum(g))}
+                          >
+                            <Tick on={sum(g) > 0} />
+                          </button>
+                        </div>
+                        {unfolded &&
+                          g.subjects.map((x) => (
+                            <div key={x.id} className="branch leaf">
+                              <button
+                                type="button"
+                                aria-pressed={!!selected[x.id]}
+                                onClick={() =>
+                                  edit(
+                                    g,
+                                    selected[x.id]
+                                      ? 0
+                                      : Math.min(5, x.items.length),
+                                    x.id,
+                                  )
+                                }
+                              >
+                                <Tick on={!!selected[x.id]} />
+                                {x.name}
+                              </button>
+                              <Amount
+                                label={x.name}
+                                value={counts[x.id] ?? 0}
+                                max={x.items.length}
+                                onChange={(n) => edit(g, n, x.id)}
+                              />
+                            </div>
+                          ))}
+                      </section>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -269,7 +390,7 @@ export function Home({ s, update, launch, go }: Controls) {
       <div className="schedule-end">
         <span>
           {quiz
-            ? "Unseen questions come first"
+            ? "New questions and reviews come first"
             : "Estimated times from the start of practice"}
         </span>
         <button type="button" onClick={() => go("Library")}>

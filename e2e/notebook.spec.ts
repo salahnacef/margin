@@ -12,6 +12,10 @@ async function fits(page: Page) {
   ).toEqual([]);
 }
 test.beforeEach(async ({ page }) => {
+  // Keep the sample scenarios in fixture order for tests that assert specific answers.
+  await page.addInitScript(() => {
+    Math.random = () => 0.999999;
+  });
   await page.goto("/?sample=1");
   await expect(button(page, "Start session")).toBeEnabled();
   await page.evaluate(() => document.fonts.ready);
@@ -34,7 +38,7 @@ test("practice, pause, resume, multi-answer feedback, missed details and CSV", a
         el.getBoundingClientRect().bottom,
     );
   expect(markerGap).toBeLessThanOrEqual(1);
-  await expect(page.locator(".timing")).toHaveText(["00:00", "03:20", "06:40"]);
+  await expect(page.locator(".timing")).toHaveText(["00:00", "05:00", "10:00"]);
   await button(page, "Move AI up").click();
   await expect(page.locator(".subject").first()).toContainText("AI");
   await button(page, "Start session").click();
@@ -141,7 +145,7 @@ test("focused quiz finishes and reports results", async ({ page }) => {
   await button(page, "Focused quiz").click();
   await button(page, "Clear all").click();
   await expect(button(page, "Start quiz")).toBeDisabled();
-  await button(page, /Classification metrics/).click();
+  await button(page, "Select AWS").click();
   await button(page, "Start quiz").click();
   await button(page, /False positive/).click();
   await button(page, "Check answer").click();
@@ -211,12 +215,12 @@ test("session timing updates immediately and motion follows the input method", a
   await expect(button(page, "Start session")).toBeDisabled();
   await expect(hand).toHaveCSS("transition-duration", reduced ? "0s" : "0.16s");
   await expect(page.locator(".meta strong")).toHaveText("0 min");
-  await button(page, /Classification metrics/).press("Space");
+  await button(page, "Select AWS").press("Space");
   await expect(hand).toHaveCSS("transition-duration", "0s");
   await expect(page.locator(".meta strong")).toHaveText("4 min");
   await expect(page.locator(".selected .timing")).toHaveText(["00:00"]);
   await button(page, "Select all").click();
-  await expect(page.locator(".meta strong")).toHaveText("10 min");
+  await expect(page.locator(".meta strong")).toHaveText("14 min");
   // Sample at the click itself, before the 160ms swap can finish.
   const countSwaps = async (input: "pointer" | "keyboard") => {
     await page.evaluate(() => {
@@ -259,39 +263,33 @@ test("tabs keep a clean address across history and reload", async ({
   await expect(button(page, "Start session")).toBeVisible();
   expect(page.url()).toBe(address);
 });
-test("focused quiz keeps the clock centered and question count aligned", async ({
+test("typed counts cap at availability, keep focus and restore on reload", async ({
   page,
 }) => {
   await button(page, "Focused quiz").click();
-  const select = page.getByLabel("Number of questions");
-  await select.click();
-  await expect(select).toHaveCSS("outline", "rgb(210, 45, 24) solid 2px");
-  await expect(select).toHaveCSS("outline-offset", "3px");
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Shift+Tab");
-  await expect(select).toBeFocused();
-  await expect(select).toHaveCSS("outline-color", "rgb(210, 45, 24)");
+  await button(page, "Clear all").click();
+  await page.locator(".pick").filter({ hasText: "AWS" }).click();
+  await button(page, "AI Practitioner 1 subject").click();
+  const input = page.getByLabel("Classification metrics questions");
+  await input.fill("25");
+  await expect(input).toHaveValue("2");
+  await expect(input).toHaveCSS("outline-color", "rgb(210, 45, 24)");
+  await expect(page.locator(".meta strong")).toHaveText("2 min");
+  await input.fill("");
+  await expect(button(page, "Start quiz")).toBeDisabled();
+  await input.fill("1");
+  await fits(page);
   const center = async (selector: string) =>
     page.locator(selector).evaluate((el) => {
-      const rect = el.getBoundingClientRect();
-      return [rect.x + rect.width / 2, rect.y + rect.height / 2];
+      const r = el.getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
     });
-  const dial = await center(".dial");
-  const field = await center(".plan select");
-  const arrow = await center(".plan label svg");
-  expect(arrow[1]).toBeCloseTo(field[1], 0);
-  expect(arrow[0] - field[0]).toBeCloseTo(23, 0);
-  expect(field[1]).toBeCloseTo((await center(".plan label"))[1], 0);
-  if (page.viewportSize()!.width > 760)
-    expect(field[1]).toBeCloseTo((await center(".start"))[1], 0);
-  for (const size of ["5", "10", "20", "50"]) {
-    await select.selectOption(size);
-    const hub = await center(".dial circle:last-child");
-    expect(hub[0]).toBeCloseTo(dial[0], 0);
-    expect(hub[1]).toBeCloseTo(dial[1], 0);
-  }
-  await fits(page);
+  const dial = await center(".dial"),
+    hub = await center(".dial circle:last-child");
+  expect(hub[0]).toBeCloseTo(dial[0], 0);
+  expect(hub[1]).toBeCloseTo(dial[1], 0);
+  await page.reload();
+  await expect(page.locator(".meta small")).toContainText("1 scenario");
 });
 test("confirmation dialogs protect paused sessions and sample progress", async ({
   page,
