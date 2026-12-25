@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { ArrowRight, Check, X, Flag, Pause, BookOpen } from "lucide-react";
 import { Tick, toggle, count, type Controls } from "./ui";
-import { correct, lookup, submit } from "../lib/study";
+import { correct, lookup, submit, needsRecall } from "../lib/study";
 export function Round({ s, go, update }: Controls) {
   const run = s.run!;
   const { phase, items, answers, missed, mode } = run;
@@ -224,7 +224,7 @@ export function Round({ s, go, update }: Controls) {
                     phase:
                       answers.length === items.length
                         ? "summary"
-                        : mode === "practice"
+                        : needsRecall(run)
                           ? "think"
                           : "choose",
                     missed: [],

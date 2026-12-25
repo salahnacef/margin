@@ -8,6 +8,10 @@ const item = z.strictObject({ pack: id, card: id, q: id, order: indices });
 export type Item = z.infer<typeof item>;
 const answer = z.strictObject({
   item,
+  session: id.optional(),
+  position: z.number().int().nonnegative().optional(),
+  complete: z.boolean().optional(),
+  mode: z.enum(["practice", "quiz"]).optional(),
   at: z.number().int().min(0).max(8640000000000000),
   missed: z.array(id).nullable(),
   selected: indices,
@@ -15,6 +19,7 @@ const answer = z.strictObject({
 });
 export type Answer = z.infer<typeof answer>;
 const run = z.strictObject({
+  session: id.optional(),
   items: z.array(item).min(1),
   answers: z.array(answer),
   mode: z.enum(["practice", "quiz"]),
@@ -27,6 +32,8 @@ export type Run = z.infer<typeof run>;
 const data = z.strictObject({
   format: z.literal("margin-1"),
   packs: z.array(packSchema),
+  counts: z.record(z.string(), z.number().int().nonnegative()).optional(),
+  totals: z.record(z.string(), z.number().int().nonnegative()).optional(),
   topics: z.array(z.string().max(120)),
   history: z.array(answer),
   run: run.nullable(),
@@ -114,7 +121,13 @@ export function inspect(value: unknown) {
     )
       throw Error("Unknown detail or option");
   };
+  const seen = new Set<string>();
   for (const a of s.history) {
+    if (a.session) {
+      const at = a.session + "/" + a.position;
+      if (seen.has(at)) throw Error("Repeated submission");
+      seen.add(at);
+    }
     validate(a.item, a.missed, a.selected);
     if (!a.selected.length) throw Error("Missing answer");
   }
@@ -135,7 +148,7 @@ export function inspect(value: unknown) {
   }
   return s;
 }
-const shuffled = <T>(xs: T[]) => {
+export const shuffled = <T>(xs: T[]) => {
   const copy = [...xs];
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -208,12 +221,23 @@ export function practice(s: Study, topics: string[], now = Date.now()) {
 export function start(mode: Run["mode"], items: Item[]): Run {
   if (!items.length) throw Error("Select at least one lesson.");
   return {
+    session: crypto.randomUUID(),
     mode,
     items,
     answers: [],
     phase: mode === "practice" ? "think" : "choose",
     missed: [],
   };
+}
+export function needsRecall(run: Run) {
+  const next = run.items[run.answers.length];
+  return (
+    run.mode === "practice" &&
+    !!next &&
+    !run.answers.some(
+      (a) => a.item.pack === next.pack && a.item.card === next.card,
+    )
+  );
 }
 export function submit(
   s: Study,
@@ -223,12 +247,17 @@ export function submit(
 ): Study {
   const r = s.run!;
   if (r.phase !== "choose" || !selected.length) throw Error("Choose an answer");
+  if (r.answers.length >= r.items.length) throw Error("Session complete");
   const record = {
+    session: r.session,
+    position: r.answers.length,
+    complete: r.answers.length + 1 === r.items.length,
+    mode: r.mode,
     item: r.items[r.answers.length],
     at,
     selected,
     guessed,
-    missed: r.mode === "practice" ? r.missed : null,
+    missed: needsRecall(r) ? r.missed : null,
   };
   return {
     ...s,
