@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { fresh, practice, start, submit } from "../lib/study";
 import { parsePack } from "../lib/pack";
 import rag from "../samples/rag.json";
-import { certCsv, csv } from "../lib/files";
+import { authorPrompt, certCsv, csv } from "../lib/files";
 test("exports detail context, separates quiz evidence and protects formula-like values", () => {
   const s = fresh([parsePack({ ...rag, topic: "=SUM(1)" })]);
   const run = start("practice", practice(s, s.topics));
@@ -45,4 +45,10 @@ test("certification reports separate pending mistakes and recall from all submis
   expect(certCsv(s, "ai", true).split("\r\n")).toHaveLength(1);
   expect(certCsv(s, "another").split("\r\n")).toHaveLength(1);
   expect(certCsv(s, "ai").split("\r\n")).toHaveLength(4);
+});
+test("the first upload prompt explains the fields without embedding example lessons", () => {
+  expect(authorPrompt).toContain("target");
+  expect(authorPrompt).toContain("boolean");
+  expect(authorPrompt).not.toContain("{");
+  expect(authorPrompt).not.toContain("Cache-aside");
 });

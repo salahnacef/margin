@@ -134,6 +134,7 @@ export function Library({ s, update, go, ask }: Controls) {
         accept: () => {
           update(preview.restore);
           setPreview(undefined);
+          go("Practice");
         },
       });
       return;
@@ -153,14 +154,17 @@ export function Library({ s, update, go, ask }: Controls) {
         packs: library,
         topics: s.topics.length ? s.topics : [pack.topic],
       });
-      go("Revise", pack.id);
+      go("Practice");
     }
     setPreview(undefined);
   }
   return (
     <>
-      <div className="heading">
-        <h1>Study library</h1>
+      <div className={s.packs.length ? "heading" : "empty-upload"}>
+        <h1>
+          {s.packs.length ? "Study library" : "Upload your first study file"}
+        </h1>
+        {!s.packs.length && <p>Upload a JSON file to start practicing.</p>}
         <label className="primary file">
           <FileUp />
           Import JSON
@@ -176,6 +180,9 @@ export function Library({ s, update, go, ask }: Controls) {
             }}
           />
         </label>
+        {!s.packs.length && (
+          <Prompt text={authorPrompt} label="View required format" />
+        )}
       </div>
       {error && (
         <p role="alert" className="error">
@@ -259,109 +266,106 @@ export function Library({ s, update, go, ask }: Controls) {
           </div>
         </section>
       )}
-      <div className={banks.size ? "split certified" : "split"}>
-        <section>
-          <h2>{count(s.packs.length, "lesson")}</h2>
-          {!s.packs.length && (
+      {!!s.packs.length && (
+        <div className={banks.size ? "split certified" : "split"}>
+          <section>
+            <h2>{count(s.packs.length, "lesson")}</h2>
+
+            {s.packs.map((p) => (
+              <button
+                type="button"
+                className="topic"
+                key={p.id}
+                onClick={() => go("Revise", p.id)}
+              >
+                <span className="grow">
+                  <small>
+                    {p.topic} / {p.course}
+                  </small>
+                  <strong>{p.lesson}</strong>
+                </span>
+                <small>{count(p.cards.length, "card")}</small>
+                <ArrowRight />
+              </button>
+            ))}
+          </section>
+          <aside className="notes">
+            {Array.from(banks, ([code, p]) => (
+              <section key={code} className="downloads">
+                <h2>{p.title}</h2>
+                <p className="hint">
+                  Edition {p.edition} · {code.toUpperCase()}
+                </p>
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() =>
+                    download(
+                      code + ".json",
+                      JSON.stringify(exportBank(s.packs, code), null, 2),
+                    )
+                  }
+                >
+                  <Download />
+                  Complete certification JSON
+                </button>
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() =>
+                    download(code + "-performance.csv", certCsv(s, code))
+                  }
+                >
+                  <Download />
+                  Performance CSV
+                </button>
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() =>
+                    download(code + "-weaknesses.csv", certCsv(s, code, true))
+                  }
+                >
+                  <Download />
+                  Weaknesses CSV
+                </button>
+              </section>
+            ))}
+            <h2>Study with ChatGPT</h2>
+            {banks.size > 0 && (
+              <Prompt text={expandPrompt} label="Expand a certification" />
+            )}
+            <Prompt text={authorPrompt} label="Turn a transcript into a pack" />
+            {s.packs.some((p) => !p.certification) && (
+              <>
+                <Prompt text={coachPrompt} label="Create follow-up practice" />
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={!s.history.length}
+                  onClick={() => download("margin-results.csv", csv(s))}
+                >
+                  <Download />
+                  Export results CSV
+                </button>
+              </>
+            )}
+            <h2>Backup</h2>
             <p className="hint">
-              Copy the transcript prompt, use it in ChatGPT with your notes and
-              import the resulting JSON.
+              Save your lessons, history and active session. Use Import JSON to
+              restore them.
             </p>
-          )}
-          {s.packs.map((p) => (
             <button
               type="button"
-              className="topic"
-              key={p.id}
-              onClick={() => go("Revise", p.id)}
+              className="link"
+              onClick={() => download("margin-backup.json", JSON.stringify(s))}
             >
-              <span className="grow">
-                <small>
-                  {p.topic} / {p.course}
-                </small>
-                <strong>{p.lesson}</strong>
-              </span>
-              <small>{count(p.cards.length, "card")}</small>
-              <ArrowRight />
+              <Download />
+              Download backup
             </button>
-          ))}
-        </section>
-        <aside className="notes">
-          {Array.from(banks, ([code, p]) => (
-            <section key={code} className="downloads">
-              <h2>{p.title}</h2>
-              <p className="hint">
-                Edition {p.edition} · {code.toUpperCase()}
-              </p>
-              <button
-                type="button"
-                className="link"
-                onClick={() =>
-                  download(
-                    code + ".json",
-                    JSON.stringify(exportBank(s.packs, code), null, 2),
-                  )
-                }
-              >
-                <Download />
-                Complete certification JSON
-              </button>
-              <button
-                type="button"
-                className="link"
-                onClick={() =>
-                  download(code + "-performance.csv", certCsv(s, code))
-                }
-              >
-                <Download />
-                Performance CSV
-              </button>
-              <button
-                type="button"
-                className="link"
-                onClick={() =>
-                  download(code + "-weaknesses.csv", certCsv(s, code, true))
-                }
-              >
-                <Download />
-                Weaknesses CSV
-              </button>
-            </section>
-          ))}
-          <h2>Study with ChatGPT</h2>
-          {banks.size > 0 && (
-            <Prompt text={expandPrompt} label="Expand a certification" />
-          )}
-          <Prompt text={authorPrompt} label="Turn a transcript into a pack" />
-          {s.packs.some((p) => !p.certification) && (
-            <>
-              <Prompt text={coachPrompt} label="Create follow-up practice" />
-              <button
-                type="button"
-                className="secondary"
-                disabled={!s.history.length}
-                onClick={() => download("margin-results.csv", csv(s))}
-              >
-                <Download />
-                Export results CSV
-              </button>
-            </>
-          )}
-          <h2>Backup</h2>
-          <p className="hint">
-            Save your lessons, history and active session. Use Import JSON to
-            restore them.
-          </p>
-          <button
-            type="button"
-            className="link"
-            onClick={() => download("margin-backup.json", JSON.stringify(s))}
-          >
-            <Download />
-            Download backup
-          </button>
-        </aside>
-      </div>
+          </aside>
+        </div>
+      )}
     </>
   );
 }
