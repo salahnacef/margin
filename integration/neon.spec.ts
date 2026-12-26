@@ -1,3 +1,4 @@
+import { getProfile, chooseName, finishSetup } from "../lib/profile";
 import { readFile } from "node:fs/promises";
 import {
   readCloud,
@@ -58,6 +59,31 @@ test("Neon saves a session, isolates users and rejects stale revisions", async (
             .replaceAll("CREATE TABLE", "CREATE TEMP TABLE")
             .replaceAll('REFERENCES "user"(id) ON DELETE CASCADE', ""),
         );
+        expect(await getProfile(db, "blank")).toBeNull();
+        expect(await chooseName(db, "blank", "  صلاح ")).toEqual({
+          name: "صلاح",
+          ready: false,
+        });
+        expect(await chooseName(db, "blank", "Other")).toEqual({
+          name: "صلاح",
+          ready: false,
+        });
+        await expect(finishSetup(db, "blank", { bad: true })).rejects.toThrow();
+        expect((await getProfile(db, "blank"))?.ready).toBe(false);
+        expect(await finishSetup(db, "blank", next)).toBe(true);
+        expect(await finishSetup(db, "blank", next)).toBe(false);
+        expect((await getProfile(db, "blank"))?.ready).toBe(true);
+        expect((await readCloud(db, "blank")).study).toEqual({
+          ...next,
+          run: null,
+        });
+        expect((await chooseName(db, "test", "Owner"))?.ready).toBe(true);
+        expect(await finishSetup(db, "test", next)).toBe(false);
+        await chooseName(db, "phone", "Two");
+        expect(await saveStudy("phone", 0, s, db)).toBe(1);
+        expect(await finishSetup(db, "phone", next)).toBe(false);
+        expect((await readCloud(db, "phone")).study).toEqual(s);
+        expect(await finishSetup(db, "phone")).toBe(true);
         const base = await readCloud(db, "test");
         expect(base.legacy).toBe(true);
         const edit = delta(base, { ...next, packs: base.study.packs });

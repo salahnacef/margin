@@ -19,3 +19,8 @@ CREATE TABLE IF NOT EXISTS margin_uploads (
  created_at timestamptz NOT NULL DEFAULT now(),
  PRIMARY KEY (owner,batch,part)
 );
+CREATE TABLE IF NOT EXISTS margin_profiles (
+ owner text PRIMARY KEY REFERENCES "user"(id) ON DELETE CASCADE,
+ display_name text NOT NULL CHECK (char_length(btrim(display_name)) BETWEEN 1 AND 80),
+ ready boolean NOT NULL DEFAULT false
+);
