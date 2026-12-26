@@ -1,45 +1,7 @@
-import { useRef, useState, useMemo } from "react";
-import { flushSync } from "react-dom";
-import {
-  ArrowRight,
-  ChevronUp,
-  ChevronDown,
-  Plus,
-  RotateCcw,
-} from "lucide-react";
-import { type Controls, Tick, count, toggle, age } from "./ui";
+import { useState, useMemo } from "react";
+import { ArrowRight, ChevronDown, RotateCcw } from "lucide-react";
+import { type Controls, Tick, count, toggle } from "./ui";
 import { catalog, plan, capacity, type Group } from "../lib/planner";
-import { progress, lookup } from "../lib/study";
-
-function Dial({ minutes }: { minutes: number }) {
-  return (
-    <svg className="dial" aria-hidden="true" viewBox="-54 -54 108 108">
-      {Array.from({ length: 60 }, (_, i) => (
-        <path
-          key={i}
-          transform={"rotate(" + 6 * i + ")"}
-          stroke="currentColor"
-          strokeWidth={i % 5 ? 1.1 : 3.5}
-          d={i % 5 ? "M0 -51V-47" : "M0 -51V-40"}
-        />
-      ))}
-      <g
-        style={{ transform: "rotate(" + 6 * minutes + "deg)" }}
-        fill="var(--red)"
-      >
-        <path d="M-1.6 14v-50h3.2v50z" />
-        <circle cy="-34" r="6.6" />
-        <circle r="4" />
-      </g>
-    </svg>
-  );
-}
-function offset(seconds: number) {
-  return [Math.floor(seconds / 60), seconds % 60]
-    .map((n) => String(n).padStart(2, "0"))
-    .join(":");
-}
-
 function Amount({
   label,
   value,
@@ -78,13 +40,11 @@ function Amount({
 }
 
 export function Home({ s, update, launch, go }: Controls) {
-  const quiz = s.quiz ?? false,
-    open = s.expanded ?? [];
-  const setQuiz = (value: boolean) => update({ ...s, quiz: value });
+  const open = s.expanded ?? [];
   const expand = (expanded: string[]) => update({ ...s, expanded });
   const groups = useMemo(() => catalog(s), [s.packs]);
   const rows = [...new Set(groups.map((g) => g.topic))];
-  const { items, cards, counts, selected } = useMemo(
+  const { items, counts, selected } = useMemo(
     () => plan(s, groups),
     [s, groups],
   );
@@ -128,128 +88,41 @@ export function Home({ s, update, launch, go }: Controls) {
     }
     commit(values, totals);
   }
-  const change = (topics: string[]) => update({ ...s, topics });
-  const table = useRef<HTMLDivElement>(null);
-  const move = (i: number, by: number) => {
-    const copy = selection.slice();
-    copy.splice(i + by, 0, ...copy.splice(i, 1));
-    const list = table.current;
-    if (
-      !list?.closest("[data-pointer]") ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      change(copy);
-      return;
-    }
-    // Move just the two labels and counts. Keep the time axis and controls fixed.
-    const labels = [i, i + by].flatMap((index) =>
-      Array.from(
-        list.children[index].querySelectorAll<HTMLElement>(
-          ".subject, .available",
-        ),
-      ),
-    );
-    const tops = labels.map((el) => el.getBoundingClientRect().top);
-    labels.forEach((el) =>
-      el.getAnimations().forEach((animation) => animation.cancel()),
-    );
-    flushSync(() => change(copy));
-    const style = getComputedStyle(list);
-    const duration = parseFloat(style.getPropertyValue("--dur-short"));
-    const easing = style.getPropertyValue("--ease-in-out").trim();
-    const distances = labels.map(
-      (el, n) => tops[n] - el.getBoundingClientRect().top,
-    );
-    labels.forEach((el, n) => {
-      if (distances[n])
-        el.animate(
-          [
-            { transform: "translateY(" + distances[n] + "px)" },
-            { transform: "translateY(0)" },
-          ],
-          { duration, easing, id: "reorder" },
-        );
-    });
-  };
   const resume = s.run && s.run.phase !== "summary";
-  const weak = [...progress(s).values()].filter((p) => p.weak);
-
-  const startTimes = new Map<string, number>(),
-    seen = new Set<string>();
-  let seconds = 0;
-  for (const item of items) {
-    const { pack } = lookup(s.packs, item);
-    if (!startTimes.has(pack.topic)) startTimes.set(pack.topic, seconds);
-    const id = item.pack + "/" + item.card;
-    seconds += 60 + (!quiz && !seen.has(id) ? 40 : 0);
-    seen.add(id);
-  }
-  const minutes = Math.ceil(seconds / 60);
-  const ordered = [...selection, ...rows.filter((v) => !selection.includes(v))];
   const all = groups.every((g) => g.subjects.every((x) => selected[x.id]));
+  const ordered = [...selection, ...rows.filter((v) => !selection.includes(v))];
   return (
     <>
-      <div className="session-title">
-        <h1>Study session</h1>
-        <div className="modes">
+      <div className="quiz-heading">
+        <h1>Practice</h1>
+        <div className="quiz-start">
+          <strong aria-live="polite">{count(items.length, "question")}</strong>
           <button
             type="button"
-            aria-pressed={!quiz}
-            onClick={() => setQuiz(false)}
+            className="primary"
+            disabled={!items.length}
+            onClick={() => launch(items)}
           >
-            Mixed practice
-          </button>
-          <button
-            type="button"
-            aria-pressed={quiz}
-            onClick={() => setQuiz(true)}
-          >
-            Focused quiz
+            {resume ? "Start new quiz" : "Start quiz"}
+            <ArrowRight />
           </button>
         </div>
       </div>
-      {resume && (
-        <button type="button" className="notice" onClick={() => go("Session")}>
+      {resume && s.run && (
+        <button type="button" className="resume" onClick={() => go("Session")}>
           <RotateCcw />
-          Resume {s.run!.mode} ({s.run!.answers.length} of {s.run!.items.length}{" "}
-          answered)
+          Resume quiz ({s.run.answers.length} of {s.run.items.length} answered)
           <ArrowRight />
         </button>
       )}
-      <section className="plan" aria-label="Session overview">
-        <Dial minutes={minutes} />
-        <div className="meta" aria-live="polite">
-          <strong>{minutes} min</strong>
-          <small>
-            {!items.length
-              ? "Select a topic to begin"
-              : quiz
-                ? count(items.length, "question")
-                : count(cards, "recall card") +
-                  " and " +
-                  count(items.length, "scenario")}
-          </small>
-        </div>
-
-        <button
-          type="button"
-          className="primary start"
-          disabled={!items.length}
-          onClick={() => launch(items, quiz ? "quiz" : "practice")}
-        >
-          {resume ? "Start new " : "Start "}
-          {quiz ? "quiz" : "session"}
-          <ArrowRight />
-        </button>
-      </section>
       <div className="legend">
-        <span>Topics ({selection.length})</span>
+        <span>Topics</span>
         <button type="button" onClick={() => check(groups, !all)}>
           {all ? "Clear all" : "Select all"}
         </button>
       </div>
-      <div className="timetable" ref={table}>
-        {ordered.map((v, i) => {
+      <div className="timetable">
+        {ordered.map((v) => {
           const list = forTopic(v),
             checked = selection.includes(v),
             expanded = open.includes(v);
@@ -272,9 +145,6 @@ export function Home({ s, update, launch, go }: Controls) {
                   aria-expanded={expanded}
                   onClick={() => expand(toggle(open, v))}
                 >
-                  <span className="timing">
-                    {checked ? offset(startTimes.get(v) ?? 0) : ""}
-                  </span>
                   <span className="subject">
                     <span>
                       {v}
@@ -295,23 +165,6 @@ export function Home({ s, update, launch, go }: Controls) {
                 >
                   <Tick on={checked} />
                 </button>
-                {!quiz && (
-                  <div className="moves">
-                    {[-1, 1].map((by) => (
-                      <button
-                        type="button"
-                        key={by}
-                        aria-label={"Move " + v + (by < 0 ? " up" : " down")}
-                        disabled={
-                          !checked || i + by < 0 || i + by >= selection.length
-                        }
-                        onClick={() => move(i, by)}
-                      >
-                        {by < 0 ? <ChevronUp /> : <ChevronDown />}
-                      </button>
-                    ))}
-                  </div>
-                )}
               </div>
               {expanded && (
                 <div className="branches">
@@ -389,30 +242,6 @@ export function Home({ s, update, launch, go }: Controls) {
           );
         })}
       </div>
-      <div className="schedule-end">
-        <span>
-          {quiz
-            ? "New questions and reviews come first"
-            : "Estimated times from the start of practice"}
-        </span>
-        <button type="button" onClick={() => go("Library")}>
-          <Plus />
-          Import a study pack
-        </button>
-      </div>
-      {s.history.length > 0 && (
-        <section className="recent">
-          <h2>Last practice</h2>
-          <button type="button" className="topic" onClick={() => go("Missed")}>
-            <span className="grow">
-              {lookup(s.packs, s.history.at(-1)!.item).pack.lesson}
-              <small>{age(s.history.at(-1)!.at)}</small>
-            </span>
-            {count(weak.length, "detail")} to review
-            <ArrowRight />
-          </button>
-        </section>
-      )}
     </>
   );
 }

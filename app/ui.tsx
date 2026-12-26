@@ -1,13 +1,13 @@
 import type { Confirmation } from "./confirmation";
-import type { Study, Run, Item } from "../lib/study";
+import type { Study, Item } from "../lib/study";
 import { Check } from "lucide-react";
-export type Screen = "Practice" | "Revise" | "Missed" | "Library" | "Session";
+export type Screen = "Practice" | "Revise" | "Library" | "Session";
 export type Controls = {
   s: Study;
   ask: (request: Confirmation) => void;
   update: (s: Study) => void;
   go: (screen: Screen, pack?: string, card?: string) => void;
-  launch: (items: Item[], mode: Run["mode"]) => void;
+  launch: (items: Item[]) => void;
 };
 export function Tick({ on, round = false }: { on: boolean; round?: boolean }) {
   return (
@@ -25,8 +25,4 @@ export function toggle<T>(items: T[], value: T) {
   return items.includes(value)
     ? items.filter((x) => x !== value)
     : [...items, value];
-}
-export function age(at: number) {
-  const days = Math.floor((Date.now() - at) / 86400000);
-  return days < 1 ? "Today" : days === 1 ? "Yesterday" : days + " days ago";
 }

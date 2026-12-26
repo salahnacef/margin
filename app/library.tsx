@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { FileUp, Download, ArrowRight, Copy } from "lucide-react";
 import { parsePack, addPack, type Pack } from "../lib/pack";
-import { inspect, type Study } from "../lib/study";
+import { recoverNotebook as inspect } from "../lib/recovery";
+import { type Study } from "../lib/study";
 import { mergeBank, exportBank } from "../lib/certification";
 import { plan, subject } from "../lib/planner";
 import {

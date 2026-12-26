@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createAuthClient } from "better-auth/react";
 import { LogOut, ArrowRight } from "lucide-react";
-import { inspect, progress, start, type Study } from "../lib/study";
+import { recoverNotebook as inspect } from "../lib/recovery";
+import { start, type Study } from "../lib/study";
 import { sync } from "../lib/sync";
 import { readLocal, writeLocal } from "../lib/local";
 import { download } from "../lib/files";
@@ -10,10 +11,10 @@ import { ConfirmDialog, type Confirmation } from "./confirmation";
 import { Home } from "./home";
 import { Round } from "./round";
 import { Library } from "./library";
-import { Missed, Revise } from "./revise";
+import { Revise } from "./revise";
 import type { Controls, Screen } from "./ui";
 
-const screens = ["Practice", "Revise", "Missed", "Library"] as const;
+const screens = ["Practice", "Revise", "Library"] as const;
 type Snapshot = { revision: number; study: Study };
 type Props = {
   initial: Snapshot;
@@ -55,7 +56,7 @@ export function Studio({
         .then((value) => {
           if (active) {
             savedState.current = value;
-            set(value.study);
+            set(inspect(value.study));
             setReady(true);
           }
         })
@@ -112,7 +113,7 @@ export function Studio({
           revision.current = newer.revision;
           ask(undefined);
           savedState.current = newer;
-          set(newer.study);
+          set(inspect(newer.study));
           setReady(true);
           warn("");
         }
@@ -208,9 +209,9 @@ export function Studio({
       main.current?.focus({ preventScroll: true });
     }
   };
-  const launch: Controls["launch"] = (items, mode) => {
+  const launch: Controls["launch"] = (items) => {
     const begin = () => {
-      update({ ...s, run: start(mode, items) });
+      update({ ...s, run: start("quiz", items) });
       go("Session");
     };
     if (s.run && s.run.phase !== "summary") {
@@ -218,7 +219,7 @@ export function Studio({
         title: "Replace paused session?",
         detail:
           "You won’t be able to resume this session. Completed answers will stay in your history.",
-        action: mode === "quiz" ? "Start new quiz" : "Start new session",
+        action: "Start new quiz",
         accept: begin,
       });
     } else begin();
@@ -262,7 +263,6 @@ export function Studio({
       </main>
     );
   const controls = { s, update, go, launch, ask };
-  const missed = [...progress(s).values()].filter((p) => p.weak).length;
   const tab: Screen = screen === "Session" && !s.run ? "Practice" : screen;
   return (
     <>
@@ -295,7 +295,6 @@ export function Studio({
                   }
                 >
                   {name}
-                  {name === "Missed" && missed > 0 && <span>({missed})</span>}
                 </button>
               );
             })}
@@ -398,7 +397,6 @@ export function Studio({
         {tab === "Revise" && !!s.packs.length && (
           <Revise {...controls} packId={board[0]} cardId={board[1]} />
         )}
-        {tab === "Missed" && <Missed {...controls} />}
         {tab === "Library" && <Library {...controls} />}
       </main>
       <footer className="wrap">
