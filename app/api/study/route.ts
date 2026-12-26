@@ -1,3 +1,6 @@
+import { checkWorkspace, privateJson as response } from "../../../lib/access";
+import { getProfile, finishSetup } from "../../../lib/profile";
+import { recoverNotebook } from "../../../lib/recovery";
 import { identity, server } from "../../../lib/server";
 import {
   readCloud,
@@ -8,18 +11,22 @@ import {
   clearUpload,
 } from "../../../lib/cloud";
 import { z } from "zod";
-const response = (body: unknown, status = 200) =>
-  Response.json(body, {
-    status,
-    headers: { "Cache-Control": "private, no-store" },
-  });
 export async function GET(req: Request) {
   const id = await identity(req.headers);
-  if (!id) return response({ error: "Sign in again." }, 401);
-  const snapshot = await readCloud(server().db, id);
+  const denied = checkWorkspace(req, id);
+  if (denied || !id) return denied!;
+  const db = server().db;
+  if (!(await getProfile(db, id))?.ready)
+    return response({ error: "Finish setup." }, 403);
+  const snapshot = await readCloud(db, id);
   if (new URL(req.url).searchParams.get("since") === String(snapshot.revision))
     return new Response(null, { status: 204 });
-  const data = new TextEncoder().encode(JSON.stringify(snapshot));
+  const data = new TextEncoder().encode(
+    JSON.stringify({
+      revision: snapshot.revision,
+      study: recoverNotebook(snapshot.study),
+    }),
+  );
   let offset = 0;
   return new Response(
     new ReadableStream({
@@ -39,13 +46,12 @@ export async function GET(req: Request) {
 }
 export async function PUT(req: Request) {
   const id = await identity(req.headers);
-  if (!id) return response({ error: "Sign in again." }, 401);
-  if (
-    req.headers.get("origin") !==
-      new URL(process.env.BETTER_AUTH_URL!).origin ||
-    !req.headers.get("content-type")?.startsWith("application/json")
-  )
-    return response({ error: "Invalid origin or content type." }, 403);
+  const denied = checkWorkspace(req, id);
+  if (denied || !id) return denied!;
+  const setup = new URL(req.url).searchParams.get("setup") === "1";
+  const profile = await getProfile(server().db, id);
+  if (!profile || profile.ready === setup)
+    return response({ error: "Setup changed." }, 409);
   const body = await req.text();
   if (Buffer.byteLength(body) > 4000000)
     return response(
@@ -64,6 +70,14 @@ export async function PUT(req: Request) {
       d = JSON.parse(
         await finishUpload(db, id, batch, z.int().positive().parse(d.parts)),
       );
+    }
+    if (setup) {
+      if (!d?.backup) throw new InvalidChange();
+      const saved = await finishSetup(db, id, d.backup);
+      if (batch) await clearUpload(db, id, batch).catch(() => {});
+      return saved
+        ? response({ ok: true })
+        : response({ error: "Already set up." }, 409);
     }
     if (
       !Number.isSafeInteger(d?.revision) ||

@@ -1,17 +1,26 @@
 import { delta, type Snapshot } from "./snapshot";
 import type { Study } from "./study";
-export async function sync(base: Snapshot, next: Study) {
-  const body = JSON.stringify(delta(base, next));
+
+export function sync(base: Snapshot, next: Study, account: string) {
+  return upload(account, delta(base, next));
+}
+export function restore(account: string, backup: Study) {
+  return upload(account, { backup }, true);
+}
+async function upload(account: string, value: unknown, setup = false) {
+  const body = JSON.stringify(value);
   const put = (data: string) =>
-    fetch("/api/study", {
+    fetch(setup ? "/api/study?setup=1" : "/api/study", {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-margin-account": account,
+      },
       body: data,
     });
   const size = 500000;
   if (body.length <= size) return put(body);
   const batch = crypto.randomUUID();
-  // Split at UTF-16 boundaries without separating surrogate pairs.
   let part = 0;
   for (let i = 0; i < body.length;) {
     let end = Math.min(i + size, body.length);

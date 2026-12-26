@@ -1,5 +1,5 @@
 import { fresh, inspect, type Study } from "./study";
-import { delta, type Snapshot } from "./snapshot";
+import { type Snapshot } from "./snapshot";
 
 function open() {
   return new Promise<IDBDatabase>((resolve, reject) => {
@@ -33,38 +33,21 @@ export async function readLocal(): Promise<Snapshot> {
         history: answers.result,
       }),
     };
-  // Preserve the v1 source untouched until the copy commits, and for rollback.
+  // Recovery is read-only. Keep both versions available for a private backup.
   const legacy = localStorage.getItem("margin-local-1");
   const empty = { revision: 0, study: fresh() };
   if (!legacy) return empty;
   const study = inspect(JSON.parse(legacy));
-  await writeLocal(empty, study);
+
   return { revision: 1, study };
 }
-export async function writeLocal(base: Snapshot, next: Study) {
-  const d = delta(base, next);
-  const db = await open();
-  return new Promise<number>((resolve, reject) => {
-    const tx = db.transaction(stores, "readwrite");
-    db.close();
-    const settings = tx.objectStore("settings"),
-      answers = tx.objectStore("answers"),
-      lessons = tx.objectStore("lessons");
-    tx.oncomplete = () => resolve(base.revision + 1);
-    tx.onabort = () => reject(tx.error ?? Error("Stale revision"));
-    const current = settings.get("current");
-    current.onsuccess = () => {
-      if ((current.result?.revision ?? 0) !== base.revision) {
-        tx.abort();
-        return;
-      }
-      if (d.packs) {
-        lessons.clear();
-        d.packs.forEach((p, i) => lessons.put(p, i));
-      }
-      if (!d.from) answers.clear();
-      d.append.forEach((a, i) => answers.add(a, d.from + i));
-      settings.put({ revision: base.revision + 1, state: d.state }, "current");
-    };
-  });
+
+const claimed = "margin-transferred";
+export async function previousNotebook(account: string) {
+  if (localStorage.getItem(claimed)) return null;
+  const { study } = await readLocal();
+  return study.packs.length && account ? study : null;
+}
+export function markTransferred() {
+  localStorage.setItem(claimed, "true");
 }
