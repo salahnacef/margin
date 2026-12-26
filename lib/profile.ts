@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { readCloud, writeCloud } from "./cloud";
+import { readCloud, writeCloud, InvalidChange } from "./cloud";
 import { displayName, hasMaterial, readBackup } from "./recovery";
 import { delta } from "./snapshot";
 
@@ -33,7 +33,14 @@ export async function finishSetup(
   id: string,
   backup?: unknown,
 ) {
-  const study = backup === undefined ? undefined : readBackup(backup);
+  let study: ReturnType<typeof readBackup> | undefined;
+  if (backup !== undefined) {
+    try {
+      study = readBackup(backup);
+    } catch {
+      throw new InvalidChange();
+    }
+  }
   return db.transaction(async (tx) => {
     const {
       rows: [profile],

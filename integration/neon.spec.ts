@@ -8,9 +8,12 @@ import {
   clearUpload,
 } from "../lib/cloud";
 import { delta } from "../lib/snapshot";
-import { test, expect } from "vitest";
+import { test, expect, vi } from "vitest";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
+import * as services from "../lib/server";
+import * as account from "../app/api/account/route";
+import * as workspace from "../app/api/study/route";
 import { loadStudy, saveStudy } from "../lib/server";
 import { fresh, practice, start, submit } from "../lib/study";
 import { parsePack } from "../lib/pack";
@@ -111,10 +114,91 @@ test("Neon saves a session, isolates users and rejects stale revisions", async (
         expect(await writeCloud(db, "test", JSON.parse(data))).toBe(4);
         await clearUpload(db, "test", batch);
         expect((await readCloud(db, "test")).study.packs).toHaveLength(1700);
+        // Exercise the HTTP handlers against isolated tables. Substitute only
+        // session resolution and the pool, leaving profile and study SQL intact.
+        const origin = "http://localhost:3000";
+        vi.stubEnv("BETTER_AUTH_URL", origin);
+        vi.spyOn(services, "server").mockReturnValue({
+          db,
+        } as unknown as ReturnType<typeof services.server>);
+        let signedIn = "a";
+        vi.spyOn(services, "signedInUser").mockImplementation(async () => ({
+          id: signedIn,
+          email: signedIn + "@example.org",
+          emailVerified: true,
+          name: "Test",
+          image: null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        }));
+        vi.spyOn(services, "identity").mockImplementation(async () => signedIn);
+        function request(
+          path: string,
+          method: string,
+          body?: unknown,
+          marker = signedIn,
+        ) {
+          return new Request(origin + path, {
+            method,
+            headers: {
+              "x-margin-account": marker,
+              origin,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(body),
+          });
+        }
+        const setup = (body: unknown, marker = signedIn) =>
+          workspace.PUT(request("/api/study?setup=1", "PUT", body, marker));
+        const get = (marker = signedIn) =>
+          workspace.GET(request("/api/study", "GET", undefined, marker));
+        const profile = (body: unknown, marker = signedIn) =>
+          account.POST(request("/api/account", "POST", body, marker));
+        expect((await profile({ name: " " })).status).toBe(400);
+        expect((await profile({ name: "A" })).status).toBe(200);
+        expect((await get()).status).toBe(403);
+        expect((await setup({ backup: { format: "invalid" } })).status).toBe(
+          400,
+        );
+        const transfer = crypto.randomUUID();
+        const body = JSON.stringify({ backup: large });
+        expect(body.length).toBeGreaterThan(4000000);
+        const part = (n: number) => ({
+          batch: transfer,
+          part: n,
+          body: body.slice(n * 2000000, (n + 1) * 2000000),
+        });
+        const finish = {
+          batch: transfer,
+          parts: Math.ceil(body.length / 2000000),
+        };
+        expect((await setup(part(0))).status).toBe(200);
+        expect((await setup(finish)).status).toBe(400);
+        signedIn = "b";
+        expect((await profile({ skip: true }, "a")).status).toBe(403);
+        expect((await profile({ name: "B" })).status).toBe(200);
+        expect((await setup(part(1), "a")).status).toBe(403);
+        expect((await setup(finish)).status).toBe(400);
+        expect((await profile({ skip: true })).status).toBe(200);
+        expect((await get("a")).status).toBe(403);
+        expect((await (await get()).json()).study.packs).toHaveLength(0);
+        signedIn = "a";
+        for (let i = 1; i < finish.parts; i++)
+          expect((await setup(part(i))).status).toBe(200);
+        expect((await setup(finish)).status).toBe(200);
+        expect((await setup(finish)).status).toBe(409);
+        const recovered = await (await get()).json();
+        expect(recovered.study.packs).toHaveLength(1700);
+        expect(recovered.study.history).toEqual(next.history);
+        expect(recovered.study.run).toBeNull();
+        expect((await getProfile(db, "a"))?.name).toBe("A");
+        expect((await get("b")).status).toBe(403);
         throw Error("rollback-test-only");
       }),
     ).rejects.toThrow("rollback-test-only");
   } finally {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
     await client.end();
   }
 }, 120000);
