@@ -4,15 +4,7 @@ import aws from "../certifications/AWS-AI-Practitioner.json";
 import rag from "../samples/rag.json";
 import { fresh, start, practice } from "../lib/study";
 import { parsePack } from "../lib/pack";
-const btn = (page: Page, name: string | RegExp) =>
-  page.getByRole("button", { name, exact: typeof name === "string" });
-async function upload(page: Page, data: unknown) {
-  await page.locator("input[type=file]").setInputFiles({
-    name: "bank.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(data)),
-  });
-}
+import { btn, connect, person, synced, upload } from "./browser";
 async function confirm(page: Page) {
   await btn(page, "Add to library").click();
   await expect(
@@ -26,19 +18,17 @@ async function get(page: Page, label: string) {
   return readFile(await (await file).path(), "utf8");
 }
 async function local(page: Page) {
-  await page.goto("/?local=1");
+  const state = await connect(page);
+  await page.goto("/");
   await expect(btn(page, "Library")).toBeVisible();
-  test.skip(
-    !(await page.getByText("This browser", { exact: true }).count()),
-    "Google sign-in configured",
-  );
+  return state;
 }
 test("AWS cycle with paused session, exact counts, additive reimport and separate reports", async ({
   page,
 }, info) => {
   await local(page);
   await btn(page, "Library").click();
-  await expect(page.getByText("0 lessons")).toBeVisible();
+  await expect(page.getByText(/Upload a JSON file/)).toBeVisible();
   await upload(page, aws);
   const total = aws.lessons.flatMap((l) =>
     l.cards.flatMap((c) => c.questions),
@@ -53,7 +43,9 @@ test("AWS cycle with paused session, exact counts, additive reimport and separat
   const parent = page.getByLabel("Bedrock questions", { exact: true });
   await parent.fill("10");
   await parent.press("Enter");
-  await expect(page.locator(".meta small")).toContainText("10 scenarios");
+  await expect(page.locator(".quiz-start strong")).toContainText(
+    "10 questions",
+  );
   expect(
     await page
       .locator(".leaf input")
@@ -73,9 +65,7 @@ test("AWS cycle with paused session, exact counts, additive reimport and separat
   await btn(page, "Agents and actions").click();
   const amount = page.getByLabel("Agents and actions questions");
   await expect(amount).toHaveValue("5");
-  await btn(page, "Start session").click();
-  await btn(page, "Reveal answer").click();
-  await btn(page, "I recalled everything").click();
+  await btn(page, "Start quiz").click();
   const question = await page.locator(".reader h1").innerText();
   const item = aws.lessons
     .flatMap((l) => l.cards.flatMap((c) => c.questions))
@@ -84,10 +74,10 @@ test("AWS cycle with paused session, exact counts, additive reimport and separat
   await btn(page, wrong).click();
   await btn(page, "Check answer").click();
   await btn(page, "Pause").click();
-  await expect(page.getByText("This browser", { exact: true })).toBeVisible();
+  await synced(page);
   await page.reload();
   await expect(amount).toHaveValue("5");
-  await btn(page, /Resume practice/).click();
+  await btn(page, /Resume quiz/).click();
   await expect(page.locator(".reader h1")).toHaveText(question);
   await expect(page.locator(".reader a").first()).toBeVisible();
   await btn(page, "Pause").click();
@@ -116,7 +106,7 @@ test("AWS cycle with paused session, exact counts, additive reimport and separat
   await expect(page.locator(".preview")).toContainText("1 new question");
   await confirm(page);
   await expect(amount).toHaveValue("5");
-  await expect(btn(page, /Resume practice/)).toBeVisible();
+  await expect(btn(page, /Resume quiz/)).toBeVisible();
   await btn(page, "Library").click();
   expect(await get(page, "Performance CSV")).toEqual(performance);
   const after = await get(page, "Complete certification JSON");
@@ -126,7 +116,10 @@ test("AWS cycle with paused session, exact counts, additive reimport and separat
 test("local migration preserves the legacy draft and survives a second read", async ({
   page,
 }) => {
-  await page.goto("/?sample=1");
+  const u = person(fresh(), "two", false);
+  u.name = "Alex";
+  await connect(page, u);
+  await page.goto("/");
   const s = fresh([parsePack(rag)]);
   const run = start("quiz", practice(s, s.topics));
   const legacy = JSON.stringify({
@@ -137,7 +130,9 @@ test("local migration preserves the legacy draft and survives a second read", as
     (data) => localStorage.setItem("margin-local-1", data),
     legacy,
   );
-  await local(page);
+  await page.reload();
+  await btn(page, /Use this browser/).click();
+  await btn(page, "Copy notebook").click();
   await btn(page, /Resume quiz/).click();
   await expect(page.locator(".option[aria-pressed=true]")).toHaveCount(1);
   await page.reload();
@@ -146,12 +141,10 @@ test("local migration preserves the legacy draft and survives a second read", as
     await page.evaluate(() => localStorage.getItem("margin-local-1")),
   ).toBe(legacy);
 });
-test("local import beyond the former file limit survives reload", async ({
+test("chunked import beyond the former file limit survives reload", async ({
   page,
 }) => {
-  await local(page);
-  await btn(page, "Library").click();
-  await expect(page.getByText("0 lessons")).toBeVisible();
+  const state = await local(page);
   const lessons = Array.from({ length: 15 }, (_, i) =>
     aws.lessons.map((l) => ({ ...l, id: l.id + "-" + i })),
   ).flat();
@@ -165,34 +158,24 @@ test("local import beyond the former file limit survives reload", async ({
     ],
   });
   await confirm(page);
-  await expect(btn(page, "Start session")).toBeEnabled();
+  await expect(btn(page, "Start quiz")).toBeEnabled();
+  expect(state.parts).toBeGreaterThan(1);
   await page.reload();
   await btn(page, "Library").click();
   await expect(
     page.getByText(2 * lessons.length + " lessons", { exact: true }),
   ).toBeVisible();
 });
-test("aborted storage transaction leaves previous contents recoverable", async ({
-  page,
-}) => {
-  await local(page);
-  await btn(page, "Library").click();
-  await expect(page.getByText("0 lessons")).toBeVisible();
-  await page.evaluate(() => {
-    const put = IDBObjectStore.prototype.put;
-    IDBObjectStore.prototype.put = function (...args: Parameters<typeof put>) {
-      if (this.name === "lessons")
-        throw new DOMException("Storage full", "QuotaExceededError");
-      return put.apply(this, args);
-    };
-  });
+test("interrupted upload offers backup and retries", async ({ page }) => {
+  const state = await local(page);
+  state.fail = true;
   await upload(page, aws);
   await confirm(page);
-  await expect(
-    page.getByRole("alert").filter({ hasText: "Could not save" }),
-  ).toBeVisible();
+  await expect(page.locator(".error[role=alert]")).toContainText("not synced");
+  expect(state.user.study.packs).toHaveLength(0);
   await expect(btn(page, "Backup")).toBeVisible();
-  await page.reload();
-  await btn(page, "Library").click();
-  await expect(page.getByText("0 lessons")).toBeVisible();
+  state.fail = false;
+  await btn(page, "Retry").click();
+  await synced(page);
+  expect(state.user.study.packs).toHaveLength(aws.lessons.length);
 });
