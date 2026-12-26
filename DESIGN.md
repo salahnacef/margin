@@ -1,6 +1,6 @@
 ---
 name: "Margin"
-description: "A Swiss timetable for technical recall and certification practice."
+description: "Swiss typography for quizzes and visual revision."
 colors:
   accent: "#d22d18"
   red: "#e03219"
@@ -118,9 +118,9 @@ components:
 
 ## Overview
 
-**Creative North Star: "Swiss timetable"**
+**Swiss typography and ruled lists**
 
-Margin puts times, topics and choices on one ruled sheet. A learner can scan down the times or across a row to see what the session includes.
+Align topics, nested subjects and question counts on one ruled sheet. Keep the name, Google sign-in and setup in a single narrow column. Show study navigation once setup is complete.
 
 The same alignment carries into a question. The lesson name, prompt and next action share a left edge. The name Margin stands alone in type.
 
@@ -128,13 +128,13 @@ The same alignment carries into a question. The lesson name, prompt and next act
 
 - Archivo with tabular numerals
 - Fine row dividers and stronger section rules
-- A red route through the selected topics
+- A red primary action and a clear active navigation underline
 
 ## Colors
 
 ### Primary
 
-Use accent red for primary actions, links, focus and progress. Brighter signal red connects the timetable stops, marks the active page and points to the duration on the dial. Pale red highlights selected revision steps and missed details. Dark red and green distinguish errors and correct answers.
+Use accent red for primary actions, links, focus and progress. Brighter signal red marks the active page. Pale red highlights selected revision steps and missed details. Dark red and green distinguish errors and correct answers.
 
 **The Current Lesson Rule.** Keep the actual lesson name in red above each prompt so the learner can identify the lesson as topics change. Keep the topic and item count together above the progress bar.
 
@@ -144,13 +144,13 @@ Use ink on off-white paper. Reserve white for fields, preview sheets, board step
 
 ## Typography
 
-Archivo Variable sets everything, including the wordmark. Use display for the session title, headline for prompts and title for section headings. Standard page headings use 3.5rem. Balance prompts within 24ch and limit paragraphs to 65ch. Preserve the lesson’s original capitalization. Align time and score columns with tabular numerals.
+Archivo Variable sets everything, including the wordmark. Use display for the session title, headline for prompts and title for section headings. Standard page headings use 3.5rem. Balance prompts within 24ch and limit paragraphs to 65ch. Preserve the lesson’s original capitalization. Align quantity and score columns with tabular numerals.
 
 ## Layout
 
 Center the main column at 88% of the viewport up to 1080px. Narrow question pages to 900px. Pair revision diagrams with notes in a 1.58:1 grid. Use the small spacing steps inside controls and larger steps between groups.
 
-At 1050px and below, stack lesson names under topics and reduce the session title to 52px. At 900px, move navigation to its own row. At 760px, use 20px gutters, a single column and 36px page headings. Place the full-width start action above the timetable, hide the counts column and stack the reorder buttons.
+At 1050px and below, stack lesson names under topics and reduce the session title to 52px. At 900px, move navigation to its own row. At 760px, use 20px gutters, a single column and 36px page headings. Keep the question total and start action above the list.
 
 ## Elevation & Depth
 
@@ -158,20 +158,20 @@ Keep the sheet flat. Separate sections with 2px ink rules and rows with 1px divi
 
 ## Shapes
 
-Use square corners for actions, board steps and multiple selection. Circles distinguish single choices, stops and the duration dial.
+Use square corners for actions, board steps and multiple selection. Circles distinguish single choices.
 
 ## Components
 
-- **Navigation.** Underline the current page with a 4px red line and the selected mode with a 2px line. Keep both labels in ink.
+- **Navigation.** Underline the current page with a 4px red line. Keep Practice, Revise and Library in this order.
 - **Actions.** Primary buttons stand at least 56px tall and turn ink on hover. The start action drops to 48px on phones. Secondary and text actions keep a 44px minimum target. Show a 2px focus outline with 3px clearance.
 - **Confirmations.** Use a centered dialog on off-white paper with a 3px ink top rule. Explain what changes and what stays. Focus Cancel first, name the action on the red button and stack the buttons on phones. Escape cancels and returns focus to the trigger.
-- **Timetable.** Fill the first stop and leave later stops open. Mark included topics with a black square and light check. Both modes share a topic, category and subject hierarchy. Keep expand buttons separate from the inclusion controls. Right-align counts beside their available total. Use the same red focus ring as the lesson picker. Focused quizzes hide times and reorder controls.
+- **Topics.** Give the entire topic a full-width bottom rule. Indent categories and subjects with lighter internal rules. Separate expansion from selection. Align counts beside their available total and use the lesson picker's red focus ring.
 - **Revision.** Use a native lesson picker under the wrapping label. Outline the active step in red and show its explanation beside the diagram or below it on phones.
-- **Motion.** Pointer interactions fade in answers and checks over 120ms. Presses shrink primary actions slightly. Dial changes and reordering take 160ms. Reduced motion removes transforms. Keyboard changes are immediate.
+- **Motion.** Pointer interactions fade in answers and checks over 120ms. Presses shrink primary actions slightly. Reduced motion removes transforms. Keyboard changes are immediate.
 
 ## Do's and Don'ts
 
-- Do keep the time axis and controls fixed while the topic labels and counts trade places.
+- Do keep topic names on the same left edge when expanding categories.
 - Do let long lesson names wrap, including in the picker.
 - Don't add a graphic mark to Margin.
 - Don't rely on red alone to show which topics are selected. Keep the checkmarks.
