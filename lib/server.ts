@@ -17,19 +17,11 @@ export function configured() {
     "BETTER_AUTH_URL",
     "GOOGLE_CLIENT_ID",
     "GOOGLE_CLIENT_SECRET",
-    "OWNER_EMAIL",
     "DATABASE_URL",
   ].every((k) => !!process.env[k]?.trim());
 }
-export function owner(
-  user: { email: string; emailVerified: boolean },
-  email = process.env.OWNER_EMAIL,
-) {
-  return (
-    !!email &&
-    user.emailVerified &&
-    user.email.toLowerCase() === email.trim().toLowerCase()
-  );
+export function verified(user: { email: string; emailVerified: boolean }) {
+  return user.emailVerified && !!user.email.trim();
 }
 function services() {
   const url = new URL(process.env.DATABASE_URL!);
@@ -46,6 +38,7 @@ function services() {
     secret: process.env.BETTER_AUTH_SECRET!,
     socialProviders: {
       google: {
+        prompt: "select_account",
         clientId: process.env.GOOGLE_CLIENT_ID!,
         clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
       },
@@ -53,7 +46,7 @@ function services() {
     databaseHooks: {
       user: {
         create: {
-          before: async (user) => (owner(user) ? { data: user } : false),
+          before: async (user) => (verified(user) ? { data: user } : false),
         },
       },
     },
@@ -77,7 +70,7 @@ export function server() {
 export async function signedInUser(headers: Headers) {
   if (!configured()) return null;
   const session = await server().auth.api.getSession({ headers });
-  return session && owner(session.user) ? session.user : null;
+  return session && verified(session.user) ? session.user : null;
 }
 export async function identity(headers: Headers) {
   return (await signedInUser(headers))?.id ?? null;
