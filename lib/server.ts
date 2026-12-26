@@ -74,10 +74,13 @@ export function server() {
   if (!configured()) throw Error("Missing server configuration");
   return (current ??= services());
 }
-export async function identity(headers: Headers) {
+export async function signedInUser(headers: Headers) {
   if (!configured()) return null;
   const session = await server().auth.api.getSession({ headers });
-  return session && owner(session.user) ? session.user.id : null;
+  return session && owner(session.user) ? session.user : null;
+}
+export async function identity(headers: Headers) {
+  return (await signedInUser(headers))?.id ?? null;
 }
 export async function loadStudy(
   owner: string,
