@@ -376,7 +376,13 @@ function Setup({
             autoComplete="off"
             maxLength={80}
             value={name}
-            onChange={(e) => change(e.target.value)}
+            onChange={(e) => {
+              change(e.target.value);
+              warn("");
+            }}
+            onBlur={() => {
+              if (name && !name.trim()) warn("Enter your name.");
+            }}
             disabled={busy}
           />
           <button className="primary full" disabled={busy || !name.trim()}>

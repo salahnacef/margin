@@ -685,7 +685,7 @@ textarea {
   .account small {
     font-size: 0.8rem;
   }
-  .account a svg {
+  .account button svg {
     display: none;
   }
   .account button {
@@ -702,11 +702,6 @@ textarea {
   }
   .reader .line {
     gap: 0;
-  }
-}
-@media (max-width: 380px) {
-  .account small {
-    display: none;
   }
 }
 .quiz-heading,
@@ -830,7 +825,8 @@ textarea {
     font-size: 13px;
   }
   .available {
-    width: 7ch;
+    flex: none;
+    white-space: nowrap;
     text-align: right;
   }
   .legend {
@@ -1125,8 +1121,9 @@ body:has(.confirmation[open]) {
   margin-top: 48px;
 }
 @media (max-width: 900px) {
-  .account {
-    gap: 16px;
+  .mast:not(:has(nav)) {
+    grid-template-rows: auto;
+    min-height: 64px;
   }
 }
 @media (max-width: 540px) {
