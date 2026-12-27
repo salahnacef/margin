@@ -1,9 +1,9 @@
+import { References } from "./references";
 import { useState } from "react";
 import {
   ArrowDown,
   ArrowRight,
   ChevronDown,
-  ArrowUpRight,
   Eye,
   EyeOff,
   CornerDownRight,
@@ -32,13 +32,6 @@ export function Revise({
         ?.scrollIntoView({ block: "nearest" }),
     );
   };
-  const source = pack.source ? new URL(pack.source) : null;
-  if (
-    source &&
-    card.timestamp !== undefined &&
-    /(^|\.)(youtube\.com|youtu\.be)$/.test(source.hostname)
-  )
-    source.searchParams.set("t", card.timestamp + "s");
   return (
     <>
       <div className="heading">
@@ -142,23 +135,12 @@ export function Revise({
                   <p>{d.text}</p>
                 </div>
               ))}
-              {source && (
-                <a
-                  href={source.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline"
-                >
-                  Open source{" "}
-                  {card.timestamp !== undefined
-                    ? "at " +
-                      Math.floor(card.timestamp / 60) +
-                      ":" +
-                      String(card.timestamp % 60).padStart(2, "0")
-                    : ""}
-                  <ArrowUpRight />
-                </a>
-              )}
+              <References
+                links={[
+                  ...(pack.source ? [pack.source] : []),
+                  ...card.questions.flatMap((q) => q.references ?? []),
+                ]}
+              />
             </>
           ) : (
             <>

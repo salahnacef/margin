@@ -1,3 +1,4 @@
+import { References } from "./references";
 import { useEffect } from "react";
 import { ArrowRight, Check, X, Pause, BookOpen } from "lucide-react";
 import { Tick, toggle, type Controls } from "./ui";
@@ -24,7 +25,7 @@ export function Round({ s, go, update }: Controls) {
       correct(lookup(s.packs, a.item).question, a.selected),
     ).length;
     return (
-      <section className="reader">
+      <section className="reader quiz-reader">
         <h1>Quiz complete</h1>
         <p className="lead">
           {score} of {answers.length} questions correct.
@@ -71,7 +72,7 @@ export function Round({ s, go, update }: Controls) {
     );
   }
   return (
-    <section className="reader">
+    <section className="reader quiz-reader">
       <div className="line">
         <strong>
           {pack.topic} / {index + 1} of {items.length}
@@ -89,19 +90,6 @@ export function Round({ s, go, update }: Controls) {
       <small>{pack.lesson}</small>
       <>
         <h1>{q.prompt}</h1>
-        {feedback &&
-          q.references?.map((link, i) => (
-            <p key={link}>
-              <a
-                className="link"
-                href={link}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Source {i + 1} · {new URL(link).hostname}
-              </a>
-            </p>
-          ))}
         {!feedback ? (
           <p>{multi ? "Choose all that apply." : "Choose one answer."}</p>
         ) : (
@@ -186,6 +174,7 @@ export function Round({ s, go, update }: Controls) {
             </button>
           </div>
         )}
+        {feedback && <References links={q.references ?? []} />}
       </>
     </section>
   );

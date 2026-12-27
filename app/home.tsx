@@ -127,12 +127,6 @@ export function Home({ s, update, launch, go }: Controls) {
             checked = selection.includes(v),
             expanded = open.includes(v);
           const total = list.reduce((n, g) => n + sum(g), 0);
-          const subtitle =
-            list.length === 1 && list[0].subjects.length === 1
-              ? list[0].subjects[0].name
-              : list.length === 1
-                ? "1 category"
-                : list.length + " categories";
           return (
             <div
               key={v}
@@ -146,11 +140,7 @@ export function Home({ s, update, launch, go }: Controls) {
                   onClick={() => expand(toggle(open, v))}
                 >
                   <span className="subject">
-                    <span>
-                      {v}
-                      <ChevronDown />
-                    </span>
-                    <small>{subtitle}</small>
+                    {v} <ChevronDown />
                   </span>
                   <small className="available">
                     {count(total, "question")}

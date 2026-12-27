@@ -38,6 +38,7 @@ test("AWS cycle with paused session, exact counts, additive reimport and separat
   );
   await confirm(page);
   await btn(page, "Select AWS").click();
+  await expect(page.locator(".pick")).not.toContainText("categories");
   await page.locator(".pick").click();
   await btn(page, /^Bedrock \d+ subjects/).click();
   const parent = page.getByLabel("Bedrock questions", { exact: true });
@@ -79,14 +80,37 @@ test("AWS cycle with paused session, exact counts, additive reimport and separat
   await expect(amount).toHaveValue("5");
   await btn(page, /Resume quiz/).click();
   await expect(page.locator(".reader h1")).toHaveText(question);
-  await expect(page.locator(".reader a").first()).toBeVisible();
+  await expect(page.locator(".reader .references a").first()).toBeVisible();
+  await btn(page, "Next question").click();
+  const skipped = await page.locator(".reader h1").innerText();
+  await expect(btn(page, "Check answer")).toBeDisabled();
+  await btn(page, "Skip").click();
+  await expect(page.locator(".reader h1")).toHaveText(skipped);
+  await expect(page.getByText("Skipped · Incorrect")).toBeVisible();
+  await expect(page.locator(".reviewed.good p").first()).toBeVisible();
+  await expect(page.locator(".reader .actions + .references")).toBeVisible();
+  await page.screenshot({
+    path: ".tmp/skip-" + info.project.name + ".png",
+    fullPage: true,
+  });
+  await synced(page);
+  await page.reload();
+  await expect(page.getByText("Skipped · Incorrect")).toBeVisible();
+  await btn(page, "Open board").click();
+  await expect(page.locator(".notes .references a").first()).toBeVisible();
+  await expect(
+    page.locator(".notes a:not([href^='https://docs.aws.amazon.com/'])"),
+  ).toHaveCount(0);
+  await btn(page, "Practice").click();
+  await btn(page, /Resume quiz/).click();
   await btn(page, "Pause").click();
   await btn(page, "Library").click();
   await page.screenshot({ path: ".tmp/exports-" + info.project.name + ".png" });
   const full = JSON.parse(await get(page, "Complete certification JSON"));
   expect(full).toEqual(aws);
   const performance = await get(page, "Performance CSV");
-  expect(performance.split("\r\n")).toHaveLength(2);
+  expect(performance.split("\r\n")).toHaveLength(3);
+  expect(await get(page, "Weaknesses CSV")).toContain(skipped);
   expect(await get(page, "Weaknesses CSV")).toContain(question);
   await upload(page, full);
   await expect(page.locator(".preview")).toContainText("Nothing to add");
