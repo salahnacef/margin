@@ -10,8 +10,8 @@ Web. The interface and study material are in English. Provide touch and keyboard
 
 ## Study flow
 
-Sign in with Google, choose a name once and optionally transfer a previous notebook into an empty account. Start with a JSON upload and a copyable prompt. Practice starts with topics, categories, subjects and question counts. Keep guesses separate from confident answers and preserve submitted attempts for scheduling and reports. Revise uses visual explanations. Library handles imports, exports and backups.
+Create an email account or sign in with Google, choose a name once and optionally transfer a previous notebook into an empty account. Start with a JSON upload and a copyable prompt. Practice starts with topics, categories, subjects and question counts. Keep guesses separate from confident answers and preserve submitted attempts for scheduling and reports. Revise uses visual explanations. Library handles imports, exports and backups.
 
 ## Stack
 
-Next.js and TypeScript with Postgres on Neon and Google-only sign-in via Better Auth. Each verified account has a private notebook. Browser storage is a read-only recovery source for earlier versions. Preserve session resumption, history and stable content IDs across devices.
+Next.js and TypeScript with Postgres on Neon and email sign-in via managed Neon Auth. The existing Google sign-in uses Better Auth. Each provider identity has a private notebook even when the addresses match. Browser storage is a read-only recovery source for earlier versions. Preserve session resumption, history and stable content IDs across devices.
