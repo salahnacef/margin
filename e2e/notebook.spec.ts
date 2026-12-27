@@ -213,7 +213,9 @@ test("real signed-out routes deny notebook access even on old links", async ({
     ).status(),
   ).toBe(401);
   await page.goto("/?local=1");
-  await expect(btn(page, "Continue with Google")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Sign in to Margin" }),
+  ).toBeVisible();
   await expect(page.locator("nav")).toHaveCount(0);
   await page.getByText("Privacy", { exact: true }).click();
   await expect(page.locator("h1")).toHaveText("Privacy");
