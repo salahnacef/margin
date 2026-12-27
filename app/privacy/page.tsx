@@ -6,9 +6,10 @@ export default function Privacy() {
       </a>
       <h1>Privacy</h1>
       <p>
-        Margin uses your Google account to sign you in and keep your notebook
-        separate from other users. Sign-in uses your basic Google profile and
-        email address. A session cookie keeps you signed in.
+        You can create an account with your name, email and password through
+        Neon Auth. Where available, Google sign-in uses your basic Google
+        profile and email address. These methods keep separate notebooks, even
+        for the same email address. Session cookies keep you signed in.
       </p>
       <p>
         Margin stores your chosen name, uploaded lessons, answers, selections

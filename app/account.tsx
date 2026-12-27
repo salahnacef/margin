@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createAuthClient } from "better-auth/react";
 import { ArrowRight, FileUp } from "lucide-react";
+import { EmailForm } from "./email";
 import { Studio } from "./studio";
 import { ConfirmDialog, type Confirmation } from "./confirmation";
 import { previousNotebook, markTransferred } from "../lib/local";
@@ -12,13 +13,17 @@ import type { Study } from "../lib/study";
 
 type Member = {
   state: "member";
+  google?: boolean;
+  emailEnabled?: boolean;
   id: string;
   email: string;
   name: string | null;
   ready: boolean;
 };
 type Access =
-  Member | { state: "guest" | "unavailable" | "failed" | "loading" };
+  | Member
+  | { state: "guest"; google?: boolean; email?: boolean }
+  | { state: "unavailable" | "failed" | "loading" };
 function GoogleMark() {
   return (
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 48 48">
@@ -48,6 +53,7 @@ async function current(): Promise<Access> {
   return res.json();
 }
 export function Account({ loginError }: { loginError: boolean }) {
+  const [signup, setSignup] = useState(false);
   const [access, set] = useState<Access>({ state: "loading" });
   const [busy, working] = useState(false);
   const [error, warn] = useState(
@@ -60,7 +66,12 @@ export function Account({ loginError }: { loginError: boolean }) {
   const lock = useCallback(() => {
     ++serial.current;
     working(false);
-    set({ state: "guest" });
+    setSignup(false);
+    set((prev) =>
+      prev.state === "member"
+        ? { state: "guest", google: prev.google, email: prev.emailEnabled }
+        : { state: "guest" },
+    );
     found(null);
     warn("Your account changed. Sign in again to continue.");
     history.replaceState({}, "", "/");
@@ -155,7 +166,10 @@ export function Account({ loginError }: { loginError: boolean }) {
   async function logout() {
     working(true);
     try {
-      const res = await createAuthClient().signOut();
+      const client = id.startsWith("neon:")
+        ? (await import("@neon/auth/next")).createAuthClient()
+        : createAuthClient();
+      const res = await client.signOut();
       if (res.error) throw Error();
       channel.current?.postMessage("logout");
       lock();
@@ -187,6 +201,8 @@ export function Account({ loginError }: { loginError: boolean }) {
         />
       </>
     );
+  const google = access.state === "guest" && access.google !== false;
+  const email = access.state === "guest" && !!access.email;
   const unavailable = access.state === "unavailable";
   return (
     <>
@@ -226,22 +242,40 @@ export function Account({ loginError }: { loginError: boolean }) {
             </>
           ) : (
             <>
-              <h1>Sign in to Margin</h1>
+              <h1>{signup ? "Create your account" : "Sign in to Margin"}</h1>
               <p>
                 Practice questions, review your notes and pick up where you left
                 off on any device.
               </p>
-              <button
-                className="google"
-                disabled={busy || unavailable}
-                onClick={signIn}
-              >
-                <GoogleMark />
-                {busy ? "Connecting…" : "Continue with Google"}
-              </button>
+              {google && !signup && (
+                <button
+                  className="google"
+                  disabled={busy || unavailable}
+                  onClick={signIn}
+                >
+                  <GoogleMark />
+                  {busy ? "Connecting…" : "Continue with Google"}
+                </button>
+              )}
+              {email && (
+                <EmailForm
+                  google={google}
+                  disabled={busy}
+                  signup={signup}
+                  toggle={() => {
+                    warn("");
+                    setSignup(!signup);
+                  }}
+                  complete={async () => {
+                    warn("");
+                    setSignup(false);
+                    await refresh();
+                  }}
+                />
+              )}
               {unavailable && (
                 <p className="hint" role="status">
-                  Google sign-in hasn’t been set up on this site yet.
+                  Sign-in hasn’t been set up on this site yet.
                 </p>
               )}
               {unavailable && backup && (
