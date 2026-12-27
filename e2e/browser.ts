@@ -98,5 +98,5 @@ export async function upload(page: Page, data: unknown) {
   });
 }
 export async function synced(page: Page) {
-  await expect(page.locator(".account [role=status]")).toHaveText("Synced");
+  await expect(btn(page, "Sign out")).toBeEnabled();
 }

@@ -194,14 +194,14 @@ test("another device wins a stale write without discarding the local copy", asyn
   await expect(btn(page, "Sign out")).toBeDisabled();
   expect(u.study.run).toBeNull();
 });
-test("compact account header retains sync and question counts", async ({
+test("compact account header shows only sign out and topics retain question counts", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await connect(page, person(notebook()));
   await page.goto("/");
   await synced(page);
-  await expect(page.locator(".account small")).toBeVisible();
+  await expect(page.locator(".account")).toHaveText("Sign out");
   await page.locator(".pick").first().click();
   await page.locator(".branch button").first().click();
   await synced(page);
@@ -297,4 +297,44 @@ test("previous IndexedDB notebook is copied only after approval and cannot be of
   await expect(btn(page, "Start fresh")).toBeVisible();
   await expect(btn(page, /Use this browser/)).toHaveCount(0);
   expect(state.user.study.packs).toHaveLength(0);
+});
+test("slow sign-in, notebook and import use silent accessible placeholders", async ({
+  page,
+}, info) => {
+  await connect(page);
+  async function hold(pattern: string, method: string) {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(pattern, async (route) => {
+      if (route.request().method() === method) await gate;
+      await route.fallback();
+    });
+    return release;
+  }
+  const account = await hold("**/api/account", "GET");
+  const notebook = await hold("**/api/study**", "GET");
+  const uploadDone = await hold("**/api/study**", "PUT");
+  const placeholder = async (label: string) => {
+    const status = page.getByRole("status", { name: label });
+    await expect(status).toBeVisible();
+    await expect(status).toHaveText("");
+    if (info.project.name === "phone")
+      await expect(status).toHaveCSS("animation-name", "none");
+  };
+  await page.goto("/");
+  await placeholder("Loading Margin");
+  account();
+  await placeholder("Loading notebook");
+  await expect(page.locator(".account")).toHaveText("Sign out");
+  await page.screenshot({ path: ".tmp/loading-" + info.project.name + ".png" });
+  notebook();
+  await upload(page, rag);
+  await btn(page, "Add to library").click();
+  await placeholder("Saving import");
+  await expect(btn(page, "Sign out")).toBeDisabled();
+  uploadDone();
+  await expect(btn(page, "Start quiz")).toBeVisible();
+  await synced(page);
 });

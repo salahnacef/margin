@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createAuthClient } from "@neon/auth/next";
 import { ArrowRight, FileUp } from "lucide-react";
+import { EntrySkeleton, FileSkeleton, Spinner } from "./skeleton";
 import { Studio } from "./studio";
 import { ConfirmDialog, type Confirmation } from "./confirmation";
 import { previousNotebook, markTransferred } from "../lib/local";
@@ -180,7 +181,7 @@ export function Account({ loginError }: { loginError: boolean }) {
         <Studio
           key={access.id}
           account={access.id}
-          name={access.name!}
+          signingOut={busy}
           logout={logout}
           lock={lock}
           backup={backup}
@@ -219,7 +220,7 @@ export function Account({ loginError }: { loginError: boolean }) {
               done={() => found(null)}
             />
           ) : access.state === "loading" ? (
-            <p role="status">Opening Margin…</p>
+            <EntrySkeleton />
           ) : access.state === "failed" ? (
             <>
               <h1>Can’t open Margin</h1>
@@ -234,11 +235,12 @@ export function Account({ loginError }: { loginError: boolean }) {
               {!unavailable && (
                 <button
                   className="google"
+                  aria-busy={busy}
                   disabled={busy || unavailable}
                   onClick={signIn}
                 >
-                  <GoogleMark />
-                  {busy ? "Connecting…" : "Continue with Google"}
+                  {busy ? <Spinner /> : <GoogleMark />}
+                  Continue with Google
                 </button>
               )}
               {unavailable && (
@@ -399,7 +401,7 @@ function Setup({
             an empty notebook.
           </p>
           {!checked ? (
-            <p role="status">Checking for a previous notebook…</p>
+            <FileSkeleton label="Checking for a previous notebook" />
           ) : (
             <>
               {local && (
@@ -453,7 +455,15 @@ function Setup({
           )}
         </>
       )}
-      {busy && <p role="status">Saving…</p>}
+      {busy && (
+        <span
+          role="status"
+          aria-label="Saving setup"
+          className="setup-progress"
+        >
+          <Spinner />
+        </span>
+      )}
       {error && (
         <p className="error" role="alert">
           {error}

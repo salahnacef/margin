@@ -1,3 +1,4 @@
+import { FileSkeleton, Spinner } from "./skeleton";
 import { useState } from "react";
 import { FileUp, Download, Copy } from "lucide-react";
 import { parsePack, addPack, type Pack } from "../lib/pack";
@@ -158,8 +159,8 @@ export function Library({ s, update, go, ask }: Controls) {
           {s.packs.length ? "Study library" : "Upload your first study file"}
         </h1>
         {!s.packs.length && <p>Upload a JSON file to start practicing.</p>}
-        <label className="primary file">
-          <FileUp />
+        <label className="primary file" aria-busy={busy}>
+          {busy ? <Spinner /> : <FileUp />}
           Import JSON
           <input
             type="file"
@@ -181,6 +182,11 @@ export function Library({ s, update, go, ask }: Controls) {
         <p role="alert" className="error">
           {error}
         </p>
+      )}
+      {busy && (
+        <div className="preview">
+          <FileSkeleton label="Reading study file" />
+        </div>
       )}
       {preview && (
         <section className="preview">

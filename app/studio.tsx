@@ -5,6 +5,7 @@ import { fresh, start, type Study } from "../lib/study";
 import { sync } from "../lib/sync";
 import { download } from "../lib/files";
 import { ConfirmDialog, type Confirmation } from "./confirmation";
+import { NotebookSkeleton } from "./skeleton";
 import { Home } from "./home";
 import { Round } from "./round";
 import { Library } from "./library";
@@ -15,12 +16,12 @@ const screens = ["Practice", "Revise", "Library"] as const;
 type Snapshot = { revision: number; study: Study };
 type Props = {
   account: string;
-  name: string;
+  signingOut: boolean;
   logout: () => void;
   lock: () => void;
   backup?: () => void;
 };
-export function Studio({ account, name, logout, lock, backup }: Props) {
+export function Studio({ account, signingOut, logout, lock, backup }: Props) {
   const [s, set] = useState<Study>(() => fresh());
   const [request, ask] = useState<Confirmation>();
   const [screen, navigate] = useState<Screen>("Practice");
@@ -183,25 +184,7 @@ export function Studio({ account, name, logout, lock, backup }: Props) {
     } else begin();
   };
 
-  if (publishing)
-    return (
-      <main className="wrap">
-        <h1>Study library</h1>
-        <p role="status">Saving your notebook…</p>
-      </main>
-    );
-  if (!ready)
-    return (
-      <main className="wrap">
-        <h1>Margin</h1>
-        <p role="status">{error || "Opening your notebook…"}</p>
-        {error && (
-          <button type="button" onClick={() => location.reload()}>
-            Reload
-          </button>
-        )}
-      </main>
-    );
+  const loading = (!ready && !error) || publishing;
   const controls = { s, update, go, launch, ask };
   const tab: Screen = screen === "Session" && !s.run ? "Practice" : screen;
   return (
@@ -227,6 +210,7 @@ export function Studio({ account, name, logout, lock, backup }: Props) {
                 <button
                   type="button"
                   key={name}
+                  disabled={loading}
                   onClick={() => go(name)}
                   aria-current={
                     (tab === "Session" ? "Practice" : tab) === name
@@ -241,13 +225,9 @@ export function Studio({ account, name, logout, lock, backup }: Props) {
           </nav>
 
           <div className="account">
-            <small role="status">
-              {pending ? "Saving…" : error ? "Unsynced" : "Synced"}
-            </small>
-            <span className="chosen-name">{name}</span>
             <button
               type="button"
-              disabled={pending || !!waiting.current}
+              disabled={loading || signingOut || pending || !!waiting.current}
               onClick={logout}
             >
               Sign out <LogOut />
@@ -259,31 +239,51 @@ export function Studio({ account, name, logout, lock, backup }: Props) {
         {error && (
           <div className="actions error" role="alert">
             {error}
-            <button type="button" onClick={() => update(s)}>
-              Retry
-            </button>
-            <button
-              type="button"
-              onClick={() => download("margin-unsaved.json", JSON.stringify(s))}
-            >
-              Backup
-            </button>
+            {ready && (
+              <>
+                <button type="button" onClick={() => update(s)}>
+                  Retry
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    download("margin-unsaved.json", JSON.stringify(s))
+                  }
+                >
+                  Backup
+                </button>
+              </>
+            )}
             <button type="button" onClick={() => location.reload()}>
               Reload
             </button>
           </div>
         )}
-        {tab === "Practice" && !!s.packs.length && <Home {...controls} />}
+        {loading ? (
+          <NotebookSkeleton publishing={publishing} />
+        ) : (
+          ready && (
+            <>
+              {tab === "Practice" && !!s.packs.length && <Home {...controls} />}
 
-        {tab === "Session" && s.run && <Round {...controls} />}
-        {tab === "Revise" && !!s.packs.length && (
-          <Revise {...controls} packId={board[0]} cardId={board[1]} />
-        )}
-        {(tab === "Library" || !s.packs.length) && <Library {...controls} />}
-        {backup && (
-          <button type="button" className="link legacy-backup" onClick={backup}>
-            Download previous browser backup
-          </button>
+              {tab === "Session" && s.run && <Round {...controls} />}
+              {tab === "Revise" && !!s.packs.length && (
+                <Revise {...controls} packId={board[0]} cardId={board[1]} />
+              )}
+              {(tab === "Library" || !s.packs.length) && (
+                <Library {...controls} />
+              )}
+              {backup && (
+                <button
+                  type="button"
+                  className="link legacy-backup"
+                  onClick={backup}
+                >
+                  Download previous browser backup
+                </button>
+              )}
+            </>
+          )
         )}
       </main>
       {request && (

@@ -7,7 +7,7 @@ A private study notebook for quizzes and visual revision. Choose **Continue with
 1. On the original device, open the exact site and browser profile you studied in. Save **Library → Download backup** before switching deployments. If a previous sample tab is still open, download its backup before closing it. The sample was temporary.
 2. On first sign-in, check the destination email. Choose **Use this browser’s notebook** if offered, **Restore a backup** for a private Margin backup, or **Start fresh**. A copy requires confirmation and an empty account. The original stays in browser storage. A different hostname, port or browser cannot read that copy directly.
 3. For lesson or certification JSON, start fresh and use **Import JSON**. The first upload screen also has **View required format** with a prompt you can copy into ChatGPT. CSV files are reports. Only a notebook backup carries your full history and draft answers.
-4. Wait for **Synced** before switching devices. Newer data loads when you return to the tab. If another device saved first, download a backup of your unsaved changes before reloading. Later, **Library → Import JSON → Restore backup** explicitly replaces the whole notebook after confirmation. Save a separate backup before replacing anything.
+4. Changes save automatically. **Sign out** becomes available when the save finishes. Newer data loads when you return to the tab. If another device saved first, download a backup of your unsaved changes before reloading. Later, **Library → Import JSON → Restore backup** explicitly replaces the whole notebook after confirmation. Save a separate backup before replacing anything.
 
 ## Study
 
@@ -48,7 +48,7 @@ Use Node 24, run `npm ci` and configure [.env.local](.env.example) with a develo
 - `npm run check` and `npm test` verify TypeScript and unit tests.
 - `npm run db:test` uses temporary tables in a rolled-back Neon transaction. Route tests simulate the signed-in identity.
 - `npm run build` then `npm run e2e` exercises the production build on desktop and phone layouts in Chrome. Browser tests simulate Google and notebook HTTP responses. The real signed-out routes reject password requests. Set `MARGIN_CHROMIUM=1` to use an installed Playwright Chromium.
-- On the deployed site, complete Google consent and check your name, library and quiz history. Wait for **Synced**, then open the same account on your phone. Confirm that sign-out closes access.
+- On the deployed site, complete Google consent and check your library and quiz history. Once **Sign out** is enabled, open the same account on your phone. Confirm that sign-out closes access.
 
 ## Storage and recovery
 
