@@ -62,6 +62,21 @@ test("Neon saves a session, isolates users and rejects stale revisions", async (
             .replaceAll("CREATE TABLE", "CREATE TEMP TABLE")
             .replaceAll("REFERENCES margin_owners(id) ON DELETE CASCADE", ""),
         );
+        const initial = await readCloud(db, "skip");
+        const skipped = submit(
+          { ...s, run: start("quiz", practice(s, s.topics)) },
+          "skip",
+        );
+        expect(await writeCloud(db, "skip", delta(initial, skipped))).toBe(1);
+        expect((await readCloud(db, "skip")).study).toEqual(skipped);
+        const stored = await client.query(
+          "SELECT value FROM margin_entries WHERE owner='skip' AND kind='attempt'",
+        );
+        expect(stored.rows[0].value).toMatchObject({
+          skipped: true,
+          graded: false,
+          selected: [],
+        });
         expect(await getProfile(db, "blank")).toBeNull();
         expect(await chooseName(db, "blank", "  صلاح ")).toEqual({
           name: "صلاح",
