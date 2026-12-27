@@ -105,6 +105,8 @@ test("AWS cycle with paused session, exact counts, additive reimport and separat
   await btn(page, /Resume quiz/).click();
   await btn(page, "Pause").click();
   await btn(page, "Library").click();
+  await expect(page.locator("main .topic, main details")).toHaveCount(0);
+  await expect(btn(page, "Download backup")).toBeVisible();
   await page.screenshot({ path: ".tmp/exports-" + info.project.name + ".png" });
   const full = JSON.parse(await get(page, "Complete certification JSON"));
   expect(full).toEqual(aws);
@@ -186,9 +188,8 @@ test("chunked import beyond the former file limit survives reload", async ({
   expect(state.parts).toBeGreaterThan(1);
   await page.reload();
   await btn(page, "Library").click();
-  await expect(
-    page.getByText(2 * lessons.length + " lessons", { exact: true }),
-  ).toBeVisible();
+  const restored = JSON.parse(await get(page, "Complete certification JSON"));
+  expect(restored.lessons).toHaveLength(2 * lessons.length);
 });
 test("interrupted upload offers backup and retries", async ({ page }) => {
   const state = await local(page);

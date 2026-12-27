@@ -144,7 +144,7 @@ Use ink on off-white paper. Reserve white for fields, preview sheets, board step
 
 ## Typography
 
-Archivo Variable sets everything, including the wordmark. Use display for the session title, headline for prompts and title for section headings. Standard page headings use 3.5rem. Balance prompts within 24ch and limit paragraphs to 65ch. Preserve the lesson’s original capitalization. Align quantity and score columns with tabular numerals.
+Archivo Variable sets everything, including the wordmark. Use display for the session title, headline for prompts and title for section headings. Standard page headings use 3.5rem. Let quiz prompts and explanations use the full content width. Keep other paragraphs within 65ch. Place AWS documentation below the feedback actions. Preserve the lesson’s original capitalization. Align quantity and score columns with tabular numerals.
 
 ## Layout
 

@@ -10,7 +10,7 @@ Web. The interface and study material are in English. Provide touch and keyboard
 
 ## Study flow
 
-Sign in with Google, choose a name once and optionally transfer a previous notebook into an empty account. Start with a JSON upload and a copyable prompt. Practice starts with topics, categories, subjects and question counts. Keep guesses separate from confident answers and preserve submitted attempts for scheduling and reports. Revise uses visual explanations. Library handles imports, exports and backups.
+Sign in with Google, choose a name once and optionally transfer a previous notebook into an empty account. Start with a JSON upload and a copyable prompt. Practice starts with topics, categories, subjects and question counts. A skip counts as an incorrect submission and shows the answer explanations until the learner continues. Preserve submitted attempts for scheduling and reports. Revise uses visual explanations. Library handles imports, exports and backups.
 
 ## Stack
 

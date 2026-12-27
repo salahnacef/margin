@@ -199,28 +199,6 @@ h2 {
 .split > section > .line {
   margin-bottom: var(--space-sm);
 }
-.topic {
-  width: 100%;
-  text-align: left;
-  gap: 20px;
-  min-height: 88px;
-  padding: var(--space-md) var(--space-xs);
-  border-top: 1px solid var(--color-rule);
-  border-radius: 0;
-}
-.topic:last-of-type {
-  border-bottom: 1px solid var(--color-rule);
-}
-.topic strong {
-  display: block;
-  font-size: 1.4rem;
-  font-weight: 500;
-  letter-spacing: -0.016em;
-}
-.topic small {
-  font-weight: 400;
-  margin-top: var(--space-2xs);
-}
 .tick {
   display: inline-grid;
   flex-shrink: 0;
@@ -299,8 +277,7 @@ label select {
 .recent {
   margin-top: 52px;
 }
-.recent h2,
-.split > section > h2 {
+.recent h2 {
   margin-bottom: var(--space-lg);
 }
 footer.wrap {
@@ -633,9 +610,6 @@ textarea {
   .split {
     gap: 28px;
   }
-  .topic {
-    gap: var(--space-sm);
-  }
 }
 @media (max-width: 760px) {
   main.wrap,
@@ -658,10 +632,6 @@ textarea {
   .heading {
     gap: var(--space-lg);
     margin-bottom: 28px;
-  }
-  .topic {
-    padding: var(--space-sm) var(--space-2xs);
-    min-height: 74px;
   }
   .reader .line {
     flex-wrap: wrap;
@@ -718,15 +688,6 @@ textarea {
   }
   .account button {
     padding-inline: var(--space-2xs);
-  }
-  .topic strong {
-    font-size: 1.07rem;
-  }
-  .topic small {
-    font-size: 0.86rem;
-  }
-  .topic {
-    gap: var(--space-sm);
   }
   .reader .line {
     gap: 0;
@@ -1011,24 +972,30 @@ body:has(.confirmation[open]) {
     gap: 4px;
   }
 }
-.downloads {
-  display: grid;
-  justify-items: start;
-  margin-bottom: var(--space-lg);
+@media (min-width: 761px) {
+  .exports {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6%;
+  }
+}
+.downloads + .downloads {
+  margin-top: 40px;
+}
+.exports .downloads h2 {
+  margin-bottom: 6px;
 }
 .downloads .hint {
-  margin-top: 0;
+  margin: 0 0 20px;
 }
-@media (max-width: 760px) {
-  .certified > .notes {
-    grid-row: 1;
-    border-top: 0;
-    padding: 0;
-  }
-  .certified > section {
-    border-top: 2px solid var(--color-ink);
-    padding-top: 20px;
-  }
+.downloads .link {
+  width: 100%;
+  justify-content: space-between;
+  padding-block: 14px;
+  border-top: 1px solid var(--color-rule);
+  text-align: left;
+}
+.downloads .link:last-child {
+  border-bottom: 1px solid var(--color-rule);
 }
 .empty-upload {
   max-width: 560px;

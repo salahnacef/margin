@@ -1,18 +1,11 @@
 import { useState } from "react";
-import { FileUp, Download, ArrowRight, Copy } from "lucide-react";
+import { FileUp, Download, Copy } from "lucide-react";
 import { parsePack, addPack, type Pack } from "../lib/pack";
 import { recoverNotebook as inspect } from "../lib/recovery";
 import { type Study } from "../lib/study";
 import { mergeBank, exportBank } from "../lib/certification";
 import { plan, subject } from "../lib/planner";
-import {
-  expandPrompt,
-  certCsv,
-  authorPrompt,
-  coachPrompt,
-  download,
-  csv,
-} from "../lib/files";
+import { certCsv, authorPrompt, download, csv } from "../lib/files";
 import { type Controls, count } from "./ui";
 
 function Prompt({ text, label }: { text: string; label: string }) {
@@ -267,29 +260,8 @@ export function Library({ s, update, go, ask }: Controls) {
         </section>
       )}
       {!!s.packs.length && (
-        <div className={banks.size ? "split certified" : "split"}>
-          <section>
-            <h2>{count(s.packs.length, "lesson")}</h2>
-
-            {s.packs.map((p) => (
-              <button
-                type="button"
-                className="topic"
-                key={p.id}
-                onClick={() => go("Revise", p.id)}
-              >
-                <span className="grow">
-                  <small>
-                    {p.topic} / {p.course}
-                  </small>
-                  <strong>{p.lesson}</strong>
-                </span>
-                <small>{count(p.cards.length, "card")}</small>
-                <ArrowRight />
-              </button>
-            ))}
-          </section>
-          <aside className="notes">
+        <div className="split exports">
+          <div>
             {Array.from(banks, ([code, p]) => (
               <section key={code} className="downloads">
                 <h2>{p.title}</h2>
@@ -306,8 +278,7 @@ export function Library({ s, update, go, ask }: Controls) {
                     )
                   }
                 >
-                  <Download />
-                  Complete certification JSON
+                  Complete certification JSON <Download aria-hidden="true" />
                 </button>
                 <button
                   type="button"
@@ -316,8 +287,7 @@ export function Library({ s, update, go, ask }: Controls) {
                     download(code + "-performance.csv", certCsv(s, code))
                   }
                 >
-                  <Download />
-                  Performance CSV
+                  Performance CSV <Download aria-hidden="true" />
                 </button>
                 <button
                   type="button"
@@ -326,44 +296,36 @@ export function Library({ s, update, go, ask }: Controls) {
                     download(code + "-weaknesses.csv", certCsv(s, code, true))
                   }
                 >
-                  <Download />
-                  Weaknesses CSV
+                  Weaknesses CSV <Download aria-hidden="true" />
                 </button>
               </section>
             ))}
-            <h2>Study with ChatGPT</h2>
-            {banks.size > 0 && (
-              <Prompt text={expandPrompt} label="Expand a certification" />
-            )}
-            <Prompt text={authorPrompt} label="Turn a transcript into a pack" />
             {s.packs.some((p) => !p.certification) && (
-              <>
-                <Prompt text={coachPrompt} label="Create follow-up practice" />
+              <section className="downloads">
+                <h2>Practice results</h2>
+                <p className="hint">All lessons and quizzes</p>
                 <button
                   type="button"
-                  className="secondary"
+                  className="link"
                   disabled={!s.history.length}
                   onClick={() => download("margin-results.csv", csv(s))}
                 >
-                  <Download />
-                  Export results CSV
+                  Export results CSV <Download aria-hidden="true" />
                 </button>
-              </>
+              </section>
             )}
-            <h2>Backup</h2>
-            <p className="hint">
-              Save your lessons, history and active session. Use Import JSON to
-              restore them.
-            </p>
+          </div>
+          <section className="downloads">
+            <h2>Notebook backup</h2>
+            <p className="hint">All lessons, answers and your current quiz</p>
             <button
               type="button"
               className="link"
               onClick={() => download("margin-backup.json", JSON.stringify(s))}
             >
-              <Download />
-              Download backup
+              Download backup <Download aria-hidden="true" />
             </button>
-          </aside>
+          </section>
         </div>
       )}
     </>
