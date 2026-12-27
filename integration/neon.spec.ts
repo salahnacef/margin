@@ -60,7 +60,7 @@ test("Neon saves a session, isolates users and rejects stale revisions", async (
         await client.query(
           ddl
             .replaceAll("CREATE TABLE", "CREATE TEMP TABLE")
-            .replaceAll('REFERENCES "user"(id) ON DELETE CASCADE', ""),
+            .replaceAll("REFERENCES margin_owners(id) ON DELETE CASCADE", ""),
         );
         expect(await getProfile(db, "blank")).toBeNull();
         expect(await chooseName(db, "blank", "  صلاح ")).toEqual({

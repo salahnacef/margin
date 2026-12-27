@@ -1,6 +1,6 @@
 -- Keep margin_study readable as the v1 rollback source.
 CREATE TABLE IF NOT EXISTS margin_notebooks (
- owner text PRIMARY KEY REFERENCES "user"(id) ON DELETE CASCADE,
+ owner text PRIMARY KEY REFERENCES margin_owners(id) ON DELETE CASCADE,
  revision integer NOT NULL,
  state jsonb NOT NULL
 );
@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS margin_entries (
  PRIMARY KEY (owner,kind,position)
 );
 CREATE TABLE IF NOT EXISTS margin_uploads (
- owner text REFERENCES "user"(id) ON DELETE CASCADE,
+ owner text REFERENCES margin_owners(id) ON DELETE CASCADE,
  batch uuid NOT NULL,
  part integer NOT NULL,
  body text NOT NULL,
@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS margin_uploads (
  PRIMARY KEY (owner,batch,part)
 );
 CREATE TABLE IF NOT EXISTS margin_profiles (
- owner text PRIMARY KEY REFERENCES "user"(id) ON DELETE CASCADE,
+ owner text PRIMARY KEY REFERENCES margin_owners(id) ON DELETE CASCADE,
  display_name text NOT NULL CHECK (char_length(btrim(display_name)) BETWEEN 1 AND 80),
  ready boolean NOT NULL DEFAULT false
 );
