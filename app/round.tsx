@@ -1,11 +1,11 @@
 import { useEffect } from "react";
-import { ArrowRight, Check, X, Flag, Pause, BookOpen } from "lucide-react";
-import { Tick, toggle, count, type Controls } from "./ui";
+import { ArrowRight, Check, X, Pause, BookOpen } from "lucide-react";
+import { Tick, toggle, type Controls } from "./ui";
 import { correct, lookup, submit } from "../lib/study";
 export function Round({ s, go, update }: Controls) {
   const run = s.run!;
   const { phase, items, answers } = run;
-  const { draft: selected = [], guess = false } = run;
+  const { draft: selected = [] } = run;
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [run.answers.length, phase]);
@@ -27,8 +27,7 @@ export function Round({ s, go, update }: Controls) {
       <section className="reader">
         <h1>Quiz complete</h1>
         <p className="lead">
-          {score} of {answers.length} questions correct.{" "}
-          {count(answers.filter((a) => a.guessed).length, "guess")}.
+          {score} of {answers.length} questions correct.
         </p>
         <h2>Review your answers</h2>
         {answers.map((a) => {
@@ -38,7 +37,7 @@ export function Round({ s, go, update }: Controls) {
             <details key={[pack.id, card.id, question.id].join("/")}>
               <summary>
                 {card.label} / {ok ? "Correct" : "Incorrect"}
-                {a.guessed ? " (guessed)" : ""}
+                {a.skipped ? " (skipped)" : ""}
               </summary>
               <p>{question.prompt}</p>
               {question.options.map((o, i) => (
@@ -107,8 +106,11 @@ export function Round({ s, go, update }: Controls) {
           <p>{multi ? "Choose all that apply." : "Choose one answer."}</p>
         ) : (
           <h2 className={right ? "emph" : "error"} role="status">
-            {right ? "Correct" : "Not quite"}
-            {last!.guessed ? " (guessed)" : ""}
+            {last!.skipped
+              ? "Skipped · Incorrect"
+              : right
+                ? "Correct"
+                : "Not quite"}
           </h2>
         )}
         {item.order.map((i) => {
@@ -150,17 +152,13 @@ export function Round({ s, go, update }: Controls) {
               className="primary"
               disabled={!selected.length}
               onClick={() => {
-                update(submit(s, selected, guess));
+                update(submit(s, selected));
               }}
             >
               Check answer
             </button>
-            <button
-              type="button"
-              aria-pressed={guess}
-              onClick={() => modify({ guess: !guess })}
-            >
-              <Flag />I guessed{guess && <Check />}
+            <button type="button" onClick={() => update(submit(s, "skip"))}>
+              Skip
             </button>
           </div>
         ) : (

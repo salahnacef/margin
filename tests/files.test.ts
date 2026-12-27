@@ -1,5 +1,14 @@
 import { expect, test } from "vitest";
-import { fresh, practice, start, submit } from "../lib/study";
+import {
+  correct,
+  inspect,
+  lookup,
+  fresh,
+  practice,
+  start,
+  submit,
+} from "../lib/study";
+import { reviews, questionId } from "../lib/planner";
 import { parsePack } from "../lib/pack";
 import rag from "../samples/rag.json";
 import { authorPrompt, certCsv, csv } from "../lib/files";
@@ -51,4 +60,31 @@ test("the first upload prompt explains the fields without embedding example less
   expect(authorPrompt).toContain("boolean");
   expect(authorPrompt).not.toContain("{");
   expect(authorPrompt).not.toContain("Cache-aside");
+});
+test("skip discards the draft, persists incorrect feedback and counts as a weakness", () => {
+  const s = fresh([parsePack({ ...rag, certification: "ai" })]);
+  const item = practice(s, s.topics)[0];
+  const state = { ...s, run: { ...start("quiz", [item]), draft: [0, 1] } };
+  expect(() => submit(state, [])).toThrow();
+  const next = inspect(submit(state, "skip"));
+  expect(next.run).toMatchObject({ phase: "feedback", draft: [] });
+  expect(next.history).toHaveLength(1);
+  const a = next.history[0];
+  expect(a).toMatchObject({ skipped: true, selected: [], complete: true });
+  expect(correct(lookup(s.packs, item).question, a.selected)).toBe(false);
+  expect(reviews(next).records.get(questionId(item))).toMatchObject({
+    weak: "wrong",
+    streak: 0,
+  });
+  expect(csv(next, true)).toContain('"false","true"');
+  expect(certCsv(next, "ai", true)).toContain('"wrong"');
+  expect(() => submit(next, "skip")).toThrow();
+  for (const invalid of [
+    { skipped: undefined },
+    { selected: [0] },
+    { guessed: true },
+  ])
+    expect(() =>
+      inspect({ ...next, run: null, history: [{ ...a, ...invalid }] }),
+    ).toThrow();
 });

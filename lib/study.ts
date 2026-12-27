@@ -16,6 +16,7 @@ const answer = z.strictObject({
   missed: z.array(id).nullable(),
   selected: indices,
   guessed: z.boolean(),
+  skipped: z.literal(true).optional(),
 });
 export type Answer = z.infer<typeof answer>;
 const run = z.strictObject({
@@ -60,6 +61,7 @@ export function lookup(packs: Pack[], item: Item) {
   return { pack, card, question };
 }
 export const correct = (q: Question, picks: number[]) =>
+  picks.length > 0 &&
   q.options.every((o, i) => o.correct === picks.includes(i));
 export const key = (pack: string, card: string, detail: string) =>
   [pack, card, detail].join("/");
@@ -131,7 +133,8 @@ export function inspect(value: unknown) {
       seen.add(at);
     }
     validate(a.item, a.missed, a.selected);
-    if (!a.selected.length) throw Error("Missing answer");
+    if (a.skipped ? a.selected.length || a.guessed : !a.selected.length)
+      throw Error("Invalid answer");
   }
   if (s.run) {
     const { items, answers, phase, missed } = s.run;
@@ -243,12 +246,14 @@ export function needsRecall(run: Run) {
 }
 export function submit(
   s: Study,
-  selected: number[],
-  guessed: boolean,
+  selection: number[] | "skip",
+  guessed = false,
   at = Date.now(),
 ): Study {
   const r = s.run!;
-  if (r.phase !== "choose" || !selected.length) throw Error("Choose an answer");
+  const skipped = selection === "skip";
+  if (r.phase !== "choose" || (skipped ? guessed : !selection.length))
+    throw Error("Choose an answer");
   if (r.answers.length >= r.items.length) throw Error("Session complete");
   const record = {
     session: r.session,
@@ -257,7 +262,8 @@ export function submit(
     mode: r.mode,
     item: r.items[r.answers.length],
     at,
-    selected,
+    selected: skipped ? [] : selection,
+    ...(skipped && { skipped: true as const }),
     guessed,
     missed: needsRecall(r) ? r.missed : null,
   };
@@ -267,7 +273,7 @@ export function submit(
     run: {
       ...r,
       draft: [],
-      guess: false,
+      guess: undefined,
       answers: [...r.answers, record],
       phase: "feedback",
     },
