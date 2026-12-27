@@ -70,7 +70,7 @@ export function Account({ loginError }: { loginError: boolean }) {
     set((prev) =>
       prev.state === "member"
         ? { state: "guest", google: prev.google, email: prev.emailEnabled }
-        : { state: "guest" },
+        : prev,
     );
     found(null);
     warn("Your account changed. Sign in again to continue.");
