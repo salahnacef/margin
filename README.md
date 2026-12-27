@@ -1,57 +1,111 @@
 # Margin
 
-A private study notebook for quizzes and visual revision. Choose **Continue with Google**, enter your name once and use the same Google account on every device. Margin uses managed Neon Auth.
+**[Try Margin](https://margin-mu-flax.vercel.app/) · [Sample lesson](samples/cache.json) · [Engineering decisions](#engineering-decisions) · [Run locally](#run-locally)**
 
-## Keep your existing work
+Margin is a study app for testing what you remember from a course. Import a lesson, take a short quiz, then use an interactive diagram to revisit the parts you missed.
 
-1. On the original device, open the exact site and browser profile you studied in. Save **Library → Download backup** before switching deployments. If a previous sample tab is still open, download its backup before closing it. The sample was temporary.
-2. On first sign-in, check the destination email. Choose **Use this browser’s notebook** if offered, **Restore a backup** for a private Margin backup, or **Start fresh**. A copy requires confirmation and an empty account. The original stays in browser storage. A different hostname, port or browser cannot read that copy directly.
-3. For lesson or certification JSON, start fresh and use **Import JSON**. The first upload screen also has **View required format** with a prompt you can copy into ChatGPT. CSV files are reports. Only a notebook backup carries your full history and draft answers.
-4. Changes save automatically. **Sign out** becomes available when the save finishes. Newer data loads when you return to the tab. If another device saved first, download a backup of your unsaved changes before reloading. Later, **Library → Import JSON → Restore backup** explicitly replaces the whole notebook after confirmation. Save a separate backup before replacing anything.
+I built it while preparing for the AWS AI Practitioner exam. I kept saving notes after each video and rarely opened them again. What I wanted to know was whether I could still answer a question about the material a week later.
 
-## Study
+## Try a three-question quiz
 
-Choose topics under **Practice**, expand categories and adjust the question counts. Start the quiz, select your answers and choose **Check answer**, or use **Skip** to record an incorrect answer and reveal the explanation. Review the explanation after each answer. Pause to resume later. In **Revise**, select a lesson and tap a diagram step to read its explanation. Hide labels to test yourself.
+1. Open [cache.json](samples/cache.json) and click **Download raw file** on GitHub.
+2. [Open Margin](https://margin-mu-flax.vercel.app/), sign in with Google and enter your name. On your first visit, choose **Start fresh**.
+3. Choose **Import JSON**, select the file and click **Add to library**. Then click **Start quiz**.
+4. Select an answer and click **Check answer**, or click **Skip**. Both reveal the explanation for every choice. A skip counts as incorrect and keeps the question open.
+5. Click **Open board**. Try **Hide labels** and trace what happens when the cache misses.
 
-For individual lessons, use the prompt on the first upload screen or the [follow-up prompts](study-prompts.md). Check generated questions against your source. Keep IDs stable when requesting additions. Review private reports before sharing them with ChatGPT. Margin never sends them automatically.
+![Margin’s revision board for cache-aside reads. The application, cache and database appear on the left, with the selected step explained on the right.](docs/cache-aside.png)
 
-## AWS Certified AI Practitioner
+## How practice works
 
-1. Save [the complete AIF-C01 JSON](certifications/AWS-AI-Practitioner.json). Use **Import JSON**, check the preview and choose **Add to library → Import certification**.
-2. Open **Practice → AWS**. Expand a category to see individual subjects. A new notebook starts with the first subject selected. The square beside AWS toggles the entire topic. Choose only the material you want. Margin never tracks video completion.
-3. For an even mix, enter a category total. It is shared among selected subjects, or all subjects if none are checked. Small pools give their unused places to others. For exact counts, edit the individual rows. Each new selection starts at five or the available number if smaller. Blank means zero. Counts and open rows persist.
-4. Checking an answer or skipping counts as a submission. New or due questions come first, then incorrect answers (including skips), then earlier correct guesses from older notebooks and finally correct answers. Two consecutive correct answers in different sessions establish mastery. After two other completed sessions in the same category without that question, it joins the new pool. A mistake or skip resets the streak.
-5. In **Library**, download **Complete certification JSON** plus either **Performance CSV** (every submission) or **Weaknesses CSV** (unresolved mistakes, skips and earlier weak attempts). Use [Expand a certification](study-prompts.md#expand-a-certification) in ChatGPT. Only additions are imported. IDs with changed content are reported and skipped. Omitted material stays. A notebook backup separately contains private progress, drafts and settings.
+Choose a topic, expand its categories and set a question count for each subject. A category total splits the questions across its selected subjects. Margin remembers your choices and lets you resume a paused quiz on another device.
 
-Edition 1 covers 41 subjects with 82 paired recall cards and 179 original scenarios. The [course index](certifications/course-map.md) maps the 206 supplied timestamps. [AWS objectives](https://docs.aws.amazon.com/aws-certification/latest/ai-practitioner-01/ai-practitioner-01.html) guide coverage. [AWS preparation resources](https://aws.amazon.com/certification/certified-ai-practitioner/), [a practice sampler](https://portal.tutorialsdojo.com/courses/free-aws-certified-ai-practitioner-practice-exams-aif-c01-sampler/), [community feedback](https://www.reddit.com/r/AWSCertifications/comments/1xeo1ws/passed_my_ai_practitioner_certification/) and [an independent study account](https://dev.to/khoahd7621/how-i-passed-aws-certified-ai-practitioner-aif-c01-22d1) informed the practice format. Personal reports cannot predict exam frequency. Check the linked AWS references after answering. These exercises do not reproduce live exam questions or simulate exam scoring.
+**The next quiz depends on what you answered.** Say a subject has 20 questions. You answer 10 today and request 15 next time. Margin gives you the 10 unseen questions first, then fills the remaining five from previous attempts, prioritizing mistakes and skips.
 
-## Configure Neon Auth and Vercel
+Two correct answers in separate quizzes mark a question as mastered. After two more completed quizzes in the same category without that question, it returns to the same priority as unseen questions. The interval follows your practice sessions, so taking a week off doesn't create a backlog.
 
-1. In the [Neon Console](https://console.neon.tech), choose your production branch, then **Settings → Auth**. Enable Google as the only OAuth provider, disable email and password authentication and add your Vercel production origin under trusted domains. For Margin the origin is `https://margin-mu-flax.vercel.app`.
-2. Use shared Google keys only for development. For production, go to **OAuth providers → Google → Configure** and copy the callback URL. It has the form `<NEON_AUTH_BASE_URL>/callback/google`. In [Google Cloud](https://console.cloud.google.com/auth/clients), create a web application client with this exact authorized redirect URI. Enter the client ID and secret in Neon. Configure the Google audience and publishing status for the intended users. See [Neon's Google OAuth guide](https://neon.com/docs/auth/guides/setup-oauth) and [production checklist](https://neon.com/docs/auth/production-checklist).
-3. In **Vercel → Project → Settings → Environment Variables** set these four server-side variables for Production. Redeploy after any changes.
+## Study material
 
-| Variable                  | Value                                                                                                                                          |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`            | Neon production pooled Postgres connection string                                                                                              |
-| `BETTER_AUTH_URL`         | Exact public site origin without a trailing slash. Margin uses `https://margin-mu-flax.vercel.app`. This is the app's origin check for writes. |
-| `NEON_AUTH_BASE_URL`      | Full production branch Auth URL including the database and auth path, as pulled by `neon deploy`                                               |
-| `NEON_AUTH_COOKIE_SECRET` | Unique private secret generated for this deployment, for example with `openssl rand -base64 32`                                                |
+| File                                                                     | What you can try                                                              |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| [Cache-aside reads](samples/cache.json)                                  | Trace a request across an application, a cache and a database.                |
+| [Retrieval-augmented generation](samples/rag.json)                       | Explore how chunking and embeddings affect retrieval.                         |
+| [AWS Certified AI Practitioner](certifications/AWS-AI-Practitioner.json) | Select from 41 subjects, 82 recall cards and 179 original practice questions. |
 
-Google credentials stay in Neon. Margin no longer uses `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID` or `GOOGLE_CLIENT_SECRET`. Keep secrets out of Git and chat.
+For your own material, use **View required format** on the first upload screen. It gives you a prompt to use with your notes or a transcript in ChatGPT. Review the generated JSON before importing it. Margin doesn't send your notes or results to ChatGPT.
 
-## Development and verification
+For a certification, **Library** exports the complete question bank as JSON and your performance or unresolved weaknesses as CSV. Use the [follow-up prompts](study-prompts.md) to create another edition. Reimporting adds new material and flags conflicting IDs while preserving your answers.
 
-Use Node 24, run `npm ci` and configure [.env.local](.env.example) with a development branch, a separate cookie secret and `BETTER_AUTH_URL=http://localhost:3000`. Use a development branch that allows localhost. For a fresh project enable managed Auth via `neon deploy` before `npm run db:setup`. Set `DATABASE_URL_UNPOOLED` locally for database tests. The production database already has the required tables.
+<details>
+<summary>AWS study sources</summary>
 
-- `npm run dev` starts the app.
-- `npm run check` and `npm test` verify TypeScript and unit tests.
-- `npm run db:test` uses temporary tables in a rolled-back Neon transaction. Route tests simulate the signed-in identity.
-- `npm run build` then `npm run e2e` exercises the production build on desktop and phone layouts in Chrome. Browser tests simulate Google and notebook HTTP responses. The real signed-out routes reject password requests. Set `MARGIN_CHROMIUM=1` to use an installed Playwright Chromium.
-- On the deployed site, complete Google consent and check your library and quiz history. Once **Sign out** is enabled, open the same account on your phone. Confirm that sign-out closes access.
+The [course index](certifications/course-map.md) connects video timestamps to exam objectives. The [AWS exam guide](https://docs.aws.amazon.com/aws-certification/latest/ai-practitioner-01/ai-practitioner-01.html) informed topic coverage. The questions are independent practice exercises. They do not reproduce live exam questions or predict an exam score.
 
-## Storage and recovery
+[AWS preparation resources](https://aws.amazon.com/certification/certified-ai-practitioner/), [a practice sampler](https://portal.tutorialsdojo.com/courses/free-aws-certified-ai-practitioner-practice-exams-aif-c01-sampler/), [community feedback](https://www.reddit.com/r/AWSCertifications/comments/1xeo1ws/passed_my_ai_practitioner_certification/) and [an independent study account](https://dev.to/khoahd7621/how-i-passed-aws-certified-ai-practitioner-aif-c01-22d1) informed the practice format. Each question links to AWS documentation after you answer.
 
-Notebook ownership follows the Neon user ID. Earlier password accounts and their data remain in Neon. Use the same Google address as before. If you see an unexpected empty notebook, stop before importing and check the provider link in Neon. Margin never moves records based on a matching email address alone. Each tab also sends an account marker to reject saves after account changes. Neon stores the name and setup state in `margin_profiles`. Older `margin_study` rows remain intact. Updates use `margin_notebooks` and `margin_entries`, with large uploads staged in `margin_uploads` before publishing. Retired mixed sessions lose only the unfinished run. Submitted attempts and paused quizzes survive.
+</details>
 
-If access checks fail, disable sign-in and writes by removing the server-side database connection setting and redeploying. Preserve backups, browser storage and all Neon records. Return to a restricted build with compatible storage before opening access again. Never assign one user’s rows to another. Repeat the two-account test before release.
+## Engineering decisions
+
+Margin uses **Next.js, React and TypeScript** with **Neon Postgres** and Google sign-in through **Neon Auth**. Vercel hosts the live app.
+
+| Problem                                                     | Implementation                                                                                                                                                             |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A random quiz can keep repeating familiar questions.        | The [planner](lib/planner.ts) ranks questions within each subject and randomizes ties. [Planner tests](tests/planner.test.ts) cover review intervals and selection counts. |
+| A revised lesson could invalidate earlier answers.          | [Zod schemas](lib/pack.ts) validate imports. The [certification importer](lib/certification.ts) matches stable IDs and keeps the original when content conflicts.          |
+| A phone and a laptop can save different versions of a quiz. | The [server](lib/cloud.ts) checks the notebook revision inside a transaction. If a newer save exists, the user can back up the local copy before reloading.                |
+| Large imports can fail partway through.                     | The [client](lib/sync.ts) splits large uploads into chunks. The server stages them separately and applies the complete change in one transaction.                          |
+
+## Run locally
+
+Use Node.js 24 and npm. You can run the unit tests without a database or Google credentials.
+
+```sh
+git clone https://github.com/salahnacef/margin.git
+cd margin
+npm ci
+npm test
+```
+
+To run the full app, create a development branch in [Neon](https://console.neon.tech), enable managed Neon Auth and configure [Google sign-in](https://neon.com/docs/auth/guides/setup-oauth). Enable Google only, disable email and password sign-in and allow `http://localhost:3000` as a trusted origin.
+
+Copy [.env.example](.env.example) to `.env.local` and fill in the values for that branch.
+
+| Variable                  | Local value                                                                   |
+| ------------------------- | ----------------------------------------------------------------------------- |
+| `DATABASE_URL`            | Pooled Postgres connection string                                             |
+| `DATABASE_URL_UNPOOLED`   | Direct connection string for setup and database tests                         |
+| `BETTER_AUTH_URL`         | `http://localhost:3000`                                                       |
+| `NEON_AUTH_BASE_URL`      | Full Auth URL for the branch, including the database and auth path            |
+| `NEON_AUTH_COOKIE_SECRET` | A fresh secret for this environment, generated with `openssl rand -base64 32` |
+
+```sh
+npm run db:setup
+npm run dev
+```
+
+Open [localhost:3000](http://localhost:3000). The setup script creates Margin's tables and requires the Neon Auth schema to exist first.
+
+<details>
+<summary>Testing and deployment</summary>
+
+- `npm run check` checks TypeScript. `npm test` runs the Vitest unit suite.
+- `npm run db:test` uses temporary tables in a rolled-back transaction. Run it against your development branch.
+- `npm run build` followed by `npm run e2e` runs Playwright in Chrome at desktop and phone sizes. The signed-in flows use simulated Google and notebook responses. Set `MARGIN_CHROMIUM=1` to use an installed Playwright Chromium.
+
+For production, use a separate Neon branch with Auth enabled and run the database setup against it. Configure your own Google web client with the exact callback URL shown by Neon. Store the Google client ID and secret in Neon. Add your production origin to Neon's trusted domains. See the [Neon production checklist](https://neon.com/docs/auth/production-checklist).
+
+Set the four runtime variables in Vercel, omitting `DATABASE_URL_UNPOOLED`. Use your exact HTTPS origin without a trailing slash for `BETTER_AUTH_URL` and generate a separate cookie secret. Redeploy and test Google sign-in, quiz resumption on a second device and sign-out.
+
+</details>
+
+<details>
+<summary>Backups and older notebooks</summary>
+
+**Library → Download backup** saves your lessons, history, settings and active quiz. Keep this file private. Restoring it through **Import JSON** replaces the current notebook after confirmation. A certification JSON contains study material only.
+
+If you used the browser-only version, open the original site on the same browser and device. On first sign-in, confirm the destination account and choose **Use this browser’s notebook**. The transfer requires an empty account and leaves the original browser copy intact. To move between sites, use a backup instead.
+
+Margin identifies a notebook by the Neon user ID. If an older account appears empty after switching sign-in methods, check the provider link before importing. A matching email alone does not transfer ownership.
+
+</details>
