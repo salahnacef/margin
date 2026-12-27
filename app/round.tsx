@@ -111,7 +111,14 @@ export function Round({ s, go, update }: Controls) {
                 "option reviewed " + (option.correct ? "good" : on ? "bad" : "")
               }
             >
-              <span>{option.correct ? <Check /> : <X />}</span>
+              <span
+                role="img"
+                aria-label={
+                  option.correct ? "Correct answer" : "Incorrect answer"
+                }
+              >
+                {option.correct ? <Check /> : <X />}
+              </span>
               <div>
                 <strong>{option.text}</strong>
                 {on && " (your choice)"}

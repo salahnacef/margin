@@ -338,3 +338,27 @@ test("slow sign-in, notebook and import use silent accessible placeholders", asy
   await expect(btn(page, "Start quiz")).toBeVisible();
   await synced(page);
 });
+test("skipping the last question discards the chosen option and waits for See results", async ({
+  page,
+}) => {
+  const study = notebook();
+  const user = person({
+    ...study,
+    run: start("quiz", plan(study).items.slice(0, 1)),
+  });
+  await connect(page, user);
+  await page.goto("/");
+  await btn(page, /Resume quiz/).click();
+  await page.locator("button.option").first().click();
+  await btn(page, "Skip").click();
+  await expect(
+    page.getByRole("img", { name: "Correct answer", exact: true }).first(),
+  ).toBeVisible();
+  await expect(page.getByText(/your choice/i)).toHaveCount(0);
+  await expect(page.locator(".reader a")).toHaveCount(0);
+  await btn(page, "See results").click();
+  await expect(page.getByText("0 of 1 questions correct.")).toBeVisible();
+  await expect(page.locator("summary")).toContainText("Incorrect (skipped)");
+  await synced(page);
+  expect(user.study.history).toHaveLength(1);
+});

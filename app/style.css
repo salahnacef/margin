@@ -378,11 +378,15 @@ footer button {
 .bad svg {
   color: var(--color-error);
 }
+.reviewed {
+  padding: 14px 8px;
+  gap: 12px;
+}
 .reviewed svg {
   margin-top: var(--space-2xs);
 }
 .reviewed p {
-  margin-top: var(--space-xs);
+  margin-top: var(--space-2xs);
 }
 .stats {
   display: flex;
@@ -550,7 +554,7 @@ textarea {
     color: var(--color-accent);
   }
   .moves button:not(:disabled):hover,
-  .option:not(:disabled):hover,
+  button.option:not(:disabled):hover,
   .node button:not(:disabled):hover {
     background: var(--color-paper-3);
     color: var(--color-ink);
@@ -637,7 +641,22 @@ textarea {
     flex-wrap: wrap;
   }
   .steps {
-    margin-bottom: 32px;
+    margin-bottom: 20px;
+  }
+  .option {
+    padding: 14px 4px;
+    gap: 10px;
+    font-size: 17px;
+  }
+  .reviewed p {
+    font-size: 16px;
+  }
+  .quiz-reader .actions {
+    gap: 8px;
+  }
+  .quiz-reader .primary {
+    padding-inline: 16px;
+    gap: 8px;
   }
   .stats strong {
     font-size: 1.2rem;
