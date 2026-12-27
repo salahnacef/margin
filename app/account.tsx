@@ -1,8 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createAuthClient } from "better-auth/react";
+import { createAuthClient } from "@neon/auth/next";
 import { ArrowRight, FileUp } from "lucide-react";
-import { EmailForm } from "./email";
 import { Studio } from "./studio";
 import { ConfirmDialog, type Confirmation } from "./confirmation";
 import { previousNotebook, markTransferred } from "../lib/local";
@@ -13,17 +12,13 @@ import type { Study } from "../lib/study";
 
 type Member = {
   state: "member";
-  google?: boolean;
-  emailEnabled?: boolean;
   id: string;
   email: string;
   name: string | null;
   ready: boolean;
 };
 type Access =
-  | Member
-  | { state: "guest"; google?: boolean; email?: boolean }
-  | { state: "unavailable" | "failed" | "loading" };
+  Member | { state: "guest" } | { state: "unavailable" | "failed" | "loading" };
 function GoogleMark() {
   return (
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 48 48">
@@ -53,7 +48,6 @@ async function current(): Promise<Access> {
   return res.json();
 }
 export function Account({ loginError }: { loginError: boolean }) {
-  const [signup, setSignup] = useState(false);
   const [access, set] = useState<Access>({ state: "loading" });
   const [busy, working] = useState(false);
   const [error, warn] = useState(
@@ -66,12 +60,7 @@ export function Account({ loginError }: { loginError: boolean }) {
   const lock = useCallback(() => {
     ++serial.current;
     working(false);
-    setSignup(false);
-    set((prev) =>
-      prev.state === "member"
-        ? { state: "guest", google: prev.google, email: prev.emailEnabled }
-        : prev,
-    );
+    set({ state: "guest" });
     found(null);
     warn("Your account changed. Sign in again to continue.");
     history.replaceState({}, "", "/");
@@ -154,8 +143,8 @@ export function Account({ loginError }: { loginError: boolean }) {
     try {
       const res = await createAuthClient().signIn.social({
         provider: "google",
-        callbackURL: "/",
-        errorCallbackURL: "/?error=1",
+        callbackURL: location.origin + "/",
+        errorCallbackURL: location.origin + "/?error=1",
       });
       if (res.error) throw Error();
     } catch {
@@ -166,10 +155,7 @@ export function Account({ loginError }: { loginError: boolean }) {
   async function logout() {
     working(true);
     try {
-      const client = id.startsWith("neon:")
-        ? (await import("@neon/auth/next")).createAuthClient()
-        : createAuthClient();
-      const res = await client.signOut();
+      const res = await createAuthClient().signOut();
       if (res.error) throw Error();
       channel.current?.postMessage("logout");
       lock();
@@ -201,8 +187,6 @@ export function Account({ loginError }: { loginError: boolean }) {
         />
       </>
     );
-  const google = access.state === "guest" && access.google !== false;
-  const email = access.state === "guest" && !!access.email;
   const unavailable = access.state === "unavailable";
   return (
     <>
@@ -242,12 +226,12 @@ export function Account({ loginError }: { loginError: boolean }) {
             </>
           ) : (
             <>
-              <h1>{signup ? "Create your account" : "Sign in to Margin"}</h1>
+              <h1>Sign in to Margin</h1>
               <p>
                 Practice questions, review your notes and pick up where you left
                 off on any device.
               </p>
-              {google && !signup && (
+              {!unavailable && (
                 <button
                   className="google"
                   disabled={busy || unavailable}
@@ -256,22 +240,6 @@ export function Account({ loginError }: { loginError: boolean }) {
                   <GoogleMark />
                   {busy ? "Connecting…" : "Continue with Google"}
                 </button>
-              )}
-              {email && (
-                <EmailForm
-                  google={google}
-                  disabled={busy}
-                  signup={signup}
-                  toggle={() => {
-                    warn("");
-                    setSignup(!signup);
-                  }}
-                  complete={async () => {
-                    warn("");
-                    setSignup(false);
-                    await refresh();
-                  }}
-                />
               )}
               {unavailable && (
                 <p className="hint" role="status">

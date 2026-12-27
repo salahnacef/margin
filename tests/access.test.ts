@@ -2,7 +2,7 @@ import { expect, test, vi } from "vitest";
 import { checkWorkspace } from "../lib/access";
 import { GET, POST } from "../app/api/account/route";
 test("profile is unavailable without Google and cannot accept a name", async () => {
-  vi.stubEnv("GOOGLE_CLIENT_ID", "");
+  vi.stubEnv("NEON_AUTH_BASE_URL", "");
   try {
     const req = new Request("http://localhost/api/account");
     expect(await (await GET(req)).json()).toEqual({ state: "unavailable" });

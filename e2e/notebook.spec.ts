@@ -19,7 +19,10 @@ test("old links require Google, then a blank name, optional setup, and upload", 
   );
   await page.goto("/?local=1#Library");
   await expect(btn(page, "Continue with Google")).toBeEnabled();
-  await expect(page.locator("nav")).toHaveCount(0);
+  await expect(
+    page.locator("nav,input[type=email],input[type=password]"),
+  ).toHaveCount(0);
+  await expect(page.getByRole("button")).toHaveCount(1);
   await page.screenshot({ path: ".tmp/auth-" + info.project.name + ".png" });
   await btn(page, "Continue with Google").click();
   const name = page.getByLabel("Name", { exact: true });
@@ -204,6 +207,10 @@ test("real signed-out routes deny notebook access even on old links", async ({
   page,
   request,
 }) => {
+  for (const path of ["sign-in/email", "sign-up/email", "reset-password"])
+    expect(
+      (await request.post("/api/auth/" + path, { data: {} })).status(),
+    ).toBe(404);
   const r = await request.get("/api/account");
   expect(["guest", "unavailable"]).toContain((await r.json()).state);
   expect((await request.get("/api/study")).status()).toBe(401);

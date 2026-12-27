@@ -1,10 +1,11 @@
 import { managedOwner } from "./owner";
-import { emailEnabled, managed, managedCookie } from "./managed";
+import { configured, managed, managedCookie } from "./managed";
+export { configured } from "./managed";
 import { Pool } from "pg";
-import { betterAuth } from "better-auth";
+
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { fresh, inspect, type Study } from "./study";
 
 const table = pgTable("margin_study", {
@@ -13,18 +14,6 @@ const table = pgTable("margin_study", {
   content: jsonb("content").$type<Study>().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });
-export function configured() {
-  return googleEnabled() || emailEnabled();
-}
-export function googleEnabled() {
-  return [
-    "BETTER_AUTH_SECRET",
-    "BETTER_AUTH_URL",
-    "GOOGLE_CLIENT_ID",
-    "GOOGLE_CLIENT_SECRET",
-    "DATABASE_URL",
-  ].every((k) => !!process.env[k]?.trim());
-}
 export function verified(user: { email: string; emailVerified: boolean }) {
   return user.emailVerified && !!user.email.trim();
 }
@@ -37,37 +26,7 @@ function services() {
     max: 3,
     connectionTimeoutMillis: 10000,
   });
-  const auth = googleEnabled()
-    ? betterAuth({
-        database: pool,
-        baseURL: process.env.BETTER_AUTH_URL!,
-        secret: process.env.BETTER_AUTH_SECRET!,
-        socialProviders: {
-          google: {
-            prompt: "select_account",
-            clientId: process.env.GOOGLE_CLIENT_ID!,
-            clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-          },
-        },
-        databaseHooks: {
-          user: {
-            create: {
-              before: async (user) => (verified(user) ? { data: user } : false),
-            },
-          },
-        },
-        account: { accountLinking: { enabled: false } },
-        disabledPaths: [
-          "/update-user",
-          "/change-email",
-          "/delete-user",
-          "/link-social",
-          "/unlink-account",
-        ],
-        session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
-      })
-    : null;
-  return { auth, db: drizzle(pool) };
+  return { db: drizzle(pool) };
 }
 let current: ReturnType<typeof services> | undefined;
 export function server() {
@@ -75,20 +34,17 @@ export function server() {
   return (current ??= services());
 }
 export async function signedInUser(headers: Headers) {
-  if (emailEnabled() && managedCookie(headers)) {
-    const { data, error } = await (await managed()).getSession();
-    if (error && error.status !== 401)
-      throw Error("Could not check the email session.");
-    const user = data?.user;
-    return user ? { ...user, id: managedOwner(user.id) } : null;
-  }
-  if (!googleEnabled()) return null;
-  const session = await server().auth!.api.getSession({ headers });
-  return session &&
-    verified(session.user) &&
-    !session.user.id.startsWith("neon:")
-    ? session.user
-    : null;
+  if (!configured() || !managedCookie(headers)) return null;
+  const { data, error } = await (await managed()).getSession();
+  if (error && error.status !== 401)
+    throw Error("Could not check the Google session.");
+  const user = data?.user;
+  if (!user || user.banned || !verified(user)) return null;
+  // A verified email alone cannot establish that this is a Google account.
+  const google = await server().db.execute(sql`SELECT 1 FROM neon_auth.account
+    WHERE "userId"=${user.id}::uuid AND "providerId"='google' LIMIT 1`);
+  if (!google.rowCount) return null;
+  return { email: user.email, id: managedOwner(user.id) };
 }
 export async function identity(headers: Headers) {
   return (await signedInUser(headers))?.id ?? null;

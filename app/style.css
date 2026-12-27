@@ -1143,31 +1143,3 @@ body:has(.confirmation[open]) {
     display: none;
   }
 }
-.email-entry .or {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  color: var(--color-muted);
-  font-size: 14px;
-  margin: 20px 0;
-}
-.or::before,
-.or::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--color-rule);
-}
-.email-entry label span {
-  font-weight: 400;
-  color: var(--color-muted);
-  font-size: 14px;
-}
-.entry .email-entry [role="alert"] {
-  margin: 0 0 16px;
-}
-@media (max-width: 540px) {
-  .access:has(.email-entry) .entry {
-    margin-top: 0;
-  }
-}

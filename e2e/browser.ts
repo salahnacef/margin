@@ -17,7 +17,12 @@ export async function connect(page: Page, user = person(), guest = false) {
   const state = { user, guest, fail: false, parts: 0 };
   const chunks = new Map<string, string[]>();
   await page.route("**/api/auth/sign-in/social", (route) => {
-    expect(route.request().postDataJSON().provider).toBe("google");
+    const origin = new URL(page.url()).origin;
+    expect(route.request().postDataJSON()).toMatchObject({
+      provider: "google",
+      callbackURL: origin + "/",
+      errorCallbackURL: origin + "/?error=1",
+    });
     state.guest = false;
     return route.fulfill({
       json: { redirect: true, url: new URL("/", page.url()).href },
