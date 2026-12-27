@@ -23,10 +23,27 @@ test("old links require Google, then a blank name, optional setup, and upload", 
     page.locator("nav,input[type=email],input[type=password]"),
   ).toHaveCount(0);
   await expect(page.getByRole("button")).toHaveCount(1);
+  await expect(page.locator("header, main p")).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  const title = await page
+    .getByRole("heading", { name: "Sign in to Margin" })
+    .boundingBox();
+  const button = await btn(page, "Continue with Google").boundingBox();
+  const viewport = page.viewportSize()!;
+  for (const box of [title!, button!]) {
+    expect(Math.abs(box.x + box.width / 2 - viewport.width / 2)).toBeLessThan(
+      1,
+    );
+  }
+  expect(
+    Math.abs((title!.y + button!.y + button!.height - viewport.height) / 2),
+  ).toBeLessThan(1);
+  await expect(page.locator("h1")).toHaveCSS("text-align", "center");
   await page.screenshot({ path: ".tmp/auth-" + info.project.name + ".png" });
   await btn(page, "Continue with Google").click();
   const name = page.getByLabel("Name", { exact: true });
   await expect(name).toHaveValue("");
+  await expect(page.locator("header .brand")).toHaveText("Margin");
   await expect(btn(page, "Continue")).toBeDisabled();
   await name.fill("  Jamie  ");
   await btn(page, "Continue").click();

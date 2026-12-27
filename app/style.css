@@ -1084,7 +1084,26 @@ body:has(.confirmation[open]) {
 .entry .link {
   margin-top: 12px;
 }
+.sign-in .entry {
+  text-align: center;
+}
+.sign-in .entry h1 {
+  margin-inline: auto;
+}
+main.sign-in {
+  /* Balance the footer so the sign-in group sits at the viewport midpoint. */
+  padding-block: 4rem 0;
+}
+.sign-in + .access-footer {
+  min-height: 4rem;
+  padding: 0;
+  border: 0;
+  align-items: center;
+  justify-content: center;
+}
 .google {
+  max-width: 360px;
+  margin: 28px auto 0;
   display: flex;
   width: 100%;
   height: 48px;
@@ -1133,10 +1152,10 @@ body:has(.confirmation[open]) {
   .entry h1 {
     font-size: 38px;
   }
-  .access {
+  .access:not(.sign-in) {
     align-items: start;
   }
-  .entry {
+  .access:not(.sign-in) .entry {
     margin-top: 6vh;
   }
   .account button svg {

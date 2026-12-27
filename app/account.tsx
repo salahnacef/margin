@@ -190,19 +190,23 @@ export function Account({ loginError }: { loginError: boolean }) {
   const unavailable = access.state === "unavailable";
   return (
     <>
-      <header>
-        <div className="wrap mast">
-          <span className="brand">Margin</span>
-          {access.state === "member" && (
+      {access.state === "member" && (
+        <header>
+          <div className="wrap mast">
+            <span className="brand">Margin</span>
             <div className="account">
               <button type="button" onClick={logout} disabled={busy}>
                 Sign out
               </button>
             </div>
-          )}
-        </div>
-      </header>
-      <main className="wrap access">
+          </div>
+        </header>
+      )}
+      <main
+        className={
+          access.state === "member" ? "wrap access" : "wrap access sign-in"
+        }
+      >
         <section className="entry">
           {access.state === "member" ? (
             <Setup
@@ -227,10 +231,6 @@ export function Account({ loginError }: { loginError: boolean }) {
           ) : (
             <>
               <h1>Sign in to Margin</h1>
-              <p>
-                Practice questions, review your notes and pick up where you left
-                off on any device.
-              </p>
               {!unavailable && (
                 <button
                   className="google"
