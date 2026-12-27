@@ -1,4 +1,10 @@
-import { configured, server, signedInUser } from "../../../lib/server";
+import { emailEnabled } from "../../../lib/managed";
+import {
+  configured,
+  googleEnabled,
+  server,
+  signedInUser,
+} from "../../../lib/server";
 import { getProfile, chooseName, finishSetup } from "../../../lib/profile";
 import { checkWorkspace, privateJson } from "../../../lib/access";
 import { z } from "zod";
@@ -7,10 +13,17 @@ export async function GET(req: Request) {
   if (!configured()) return privateJson({ state: "unavailable" });
   try {
     const user = await signedInUser(req.headers);
-    if (!user) return privateJson({ state: "guest" });
+    if (!user)
+      return privateJson({
+        state: "guest",
+        google: googleEnabled(),
+        email: emailEnabled(),
+      });
     const profile = await getProfile(server().db, user.id);
     return privateJson({
       state: "member",
+      google: googleEnabled(),
+      emailEnabled: emailEnabled(),
       id: user.id,
       email: user.email,
       name: profile?.name ?? null,
