@@ -362,3 +362,19 @@ test("skipping the last question discards the chosen option and waits for See re
   await synced(page);
   expect(user.study.history).toHaveLength(1);
 });
+test("README sample imports three questions and opens the recall board", async ({
+  page,
+}) => {
+  const { user } = await connect(page);
+  await page.goto("/");
+  await upload(page, cache);
+  await btn(page, "Add to library").click();
+  await expect(page.locator(".quiz-start strong")).toHaveText("3 questions");
+  await btn(page, "Start quiz").click();
+  await btn(page, "Skip").click();
+  await btn(page, "Open board").click();
+  await btn(page, "Hide labels").click();
+  await expect(btn(page, "Show labels")).toBeVisible();
+  await synced(page);
+  expect(user.study.history[0].skipped).toBe(true);
+});
