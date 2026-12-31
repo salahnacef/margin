@@ -123,3 +123,28 @@ test("rebuilds the preview at the saved revision and rejects a different operati
     applyChange(base, { revision: 2, file: { ...file, data: legacy } }),
   ).toThrow(ImportIssues);
 });
+test("malformed concept IDs identify the question and option in lesson and certification files", () => {
+  for (const value of [false, null, 123, "a".repeat(81)]) {
+    const lesson = labeled();
+    const q = lesson.cards[0].questions[0];
+    Object.assign(q.options[1], { conceptId: value });
+    for (const file of [
+      lesson,
+      {
+        version: 2,
+        id: "cert",
+        title: "Certification",
+        edition: "1",
+        lessons: [lesson],
+      },
+    ]) {
+      try {
+        previewFile(fresh(), file);
+        throw Error("Expected an import issue");
+      } catch (e) {
+        expect(e).toBeInstanceOf(ImportIssues);
+        expect((e as ImportIssues).issues[0]).toContain(q.id + " / option 2");
+      }
+    }
+  }
+});

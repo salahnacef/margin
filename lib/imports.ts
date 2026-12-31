@@ -1,9 +1,10 @@
+import { z } from "zod";
 import { certification, mergeBank, type Certification } from "./certification";
-import { parsePack, addPack, type Pack } from "./pack";
+import { packSchema, addPack, type Pack } from "./pack";
 import { catalog, plan, subject } from "./planner";
 import { readBackup } from "./recovery";
 import { inspect, type Study } from "./study";
-import { checkChoices } from "./variety";
+import { checkChoices, ImportIssues } from "./variety";
 
 const aws = "aif-c01";
 
@@ -53,7 +54,9 @@ const requiredLessons = [
 ];
 
 function replacement(s: Study, bank: Certification, old: Pack[]) {
-  const ids = new Set(bank.lessons.map((l) => l.id));
+  const ids = new Set(
+    bank.lessons.filter((l) => l.cards.length >= 2).map((l) => l.id),
+  );
   if (!requiredLessons.every((id) => ids.has(id)))
     throw Error(
       "Choose the complete updated AWS certification file to replace the old bank.",
@@ -101,6 +104,37 @@ function replacement(s: Study, bank: Certification, old: Pack[]) {
   };
 }
 
+// Preserve question and option locations even for values rejected before
+// the subject-level checks (for example a numeric or oversized concept ID).
+function parseMaterial<T>(schema: z.ZodType<T>, data: unknown): T {
+  const result = schema.safeParse(data);
+  if (result.success) return result.data;
+  const issues = result.error.issues.map(({ path, message }) => {
+    if (path.at(-1) !== "conceptId") return path.join(".") + " — " + message;
+    let node: unknown = data;
+    const parts: string[] = [];
+    for (const key of path) {
+      if (!node || typeof node !== "object") break;
+      node = Reflect.get(node, key);
+      if (typeof key !== "number") continue;
+      if (
+        node &&
+        typeof node === "object" &&
+        "id" in node &&
+        typeof node.id === "string"
+      )
+        parts.push(node.id);
+      else parts.push("option " + (key + 1));
+    }
+    return (
+      parts.join(" / ") +
+      " needs a conceptId (1–80 lowercase letters, digits, hyphens or underscores)."
+    );
+  });
+  if (result.error.issues.some((i) => i.path.at(-1) === "conceptId"))
+    throw new ImportIssues(issues);
+  throw Error(issues.slice(0, 3).join("\n"));
+}
 export function previewFile(s: Study, data: unknown) {
   if (
     data &&
@@ -116,12 +150,13 @@ export function previewFile(s: Study, data: unknown) {
     "version" in data &&
     data.version === 2
   ) {
-    const bank = certification.parse(data);
+    const bank = parseMaterial(certification, data);
     checkChoices(bank.lessons.map((l) => ({ ...l, certification: bank.id })));
     const old = s.packs.filter((p) => p.certification === aws);
     if (
       bank.id === aws &&
-      bank.edition === "2" &&
+      /^\d+$/.test(bank.edition) &&
+      Number(bank.edition) >= 2 &&
       old.some((p) =>
         p.cards.some((c) =>
           c.questions.some((q) => q.options.some((o) => !o.conceptId)),
@@ -153,7 +188,7 @@ export function previewFile(s: Study, data: unknown) {
     };
     return { action: "add" as const, edition, next };
   }
-  const pack = parsePack(data);
+  const pack = parseMaterial(packSchema, data);
   if (pack.certification)
     throw Error(
       "Import the complete certification instead of an individual certification lesson.",

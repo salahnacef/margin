@@ -32,7 +32,10 @@ export function checkChoices(packs: Pack[], affected?: Set<string>) {
           if (!value || !id.safeParse(value).success) {
             issues.push(
               where +
-                " needs a conceptId (1–80 lowercase letters, digits, hyphens or underscores).",
+                " needs a conceptId (1–80 lowercase letters, digits, hyphens or underscores)." +
+                (affected
+                  ? " Supply a complete labeled copy of this subject, keeping existing questions and option order unchanged."
+                  : ""),
             );
             return;
           }
