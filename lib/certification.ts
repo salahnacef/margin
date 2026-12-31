@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { id, packSchema, type Pack } from "./pack";
+import { id, labelOnly, packSchema, type Pack } from "./pack";
 
 const name = z.string().trim().min(1).max(120);
 export const certification = z
@@ -34,7 +34,8 @@ export function mergeBank(current: Pack[], raw: unknown) {
   const bank = certification.parse(raw);
   const packs = current.slice();
   const conflicts: string[] = [];
-  let added = 0,
+  let labeled = 0,
+    added = 0,
     cards = 0,
     duplicates = 0;
   const index = new Map(current.map((p, i) => [p.id, i]));
@@ -88,7 +89,10 @@ export function mergeBank(current: Pack[], raw: unknown) {
           joined.push(q);
           added++;
         } else if (equal(existing, q)) duplicates++;
-        else conflicts.push([old.id, c.id, q.id].join("/"));
+        else if (labelOnly(existing, q)) {
+          joined[joined.indexOf(existing)] = q;
+          labeled++;
+        } else conflicts.push([old.id, c.id, q.id].join("/"));
       }
       next[j] = { ...base, questions: joined };
     }
@@ -99,6 +103,7 @@ export function mergeBank(current: Pack[], raw: unknown) {
     packs[i] = packSchema.parse({ ...old, links, cards: next });
   }
   const changed =
+    labeled > 0 ||
     added > 0 ||
     packs.some((p, i) => p.links.length !== current[i]?.links.length);
   return {
@@ -111,6 +116,7 @@ export function mergeBank(current: Pack[], raw: unknown) {
     changed,
     conflicts,
     added,
+    labeled,
     cards,
     duplicates,
   };

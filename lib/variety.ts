@@ -1,4 +1,4 @@
-import { id, type Pack, type Question } from "./pack";
+import { id, type Pack } from "./pack";
 import { subject } from "./planner";
 
 export class ImportIssues extends Error {
@@ -8,15 +8,6 @@ export class ImportIssues extends Error {
 }
 
 type Entry = { path: string; concepts: Set<string> };
-
-// Keep the original question and option indices when upgrading older notebooks.
-export function labelOnly(previous: Question, incoming: Question) {
-  const options = previous.options.map((o, i) => ({
-    ...o,
-    conceptId: o.conceptId ?? incoming.options[i]?.conceptId,
-  }));
-  return JSON.stringify({ ...previous, options }) === JSON.stringify(incoming);
-}
 
 export function checkChoices(packs: Pack[], affected?: Set<string>) {
   const issues: string[] = [];

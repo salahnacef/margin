@@ -110,6 +110,15 @@ export function parsePack(input: unknown): Pack {
   return parsed.data;
 }
 
+// A label-only upgrade must preserve every existing choice, index and grade.
+export function labelOnly(previous: Question, incoming: Question) {
+  const options = previous.options.map((o, i) => ({
+    ...o,
+    conceptId: o.conceptId ?? incoming.options[i]?.conceptId,
+  }));
+  return JSON.stringify({ ...previous, options }) === JSON.stringify(incoming);
+}
+
 // An existing ID is a promise that historical answers still describe the same item.
 function combine<T extends { id: string }>(
   original: T[],
@@ -146,7 +155,9 @@ export function addPack(library: Pack[], incoming: Pack) {
           ...identical(a, b),
           // Earlier answers were graded against exactly these details.
           details: identical(details, points),
-          questions: combine(questions, more),
+          questions: combine(questions, more, (old, next) =>
+            labelOnly(old, next) ? next : identical(old, next),
+          ),
         }),
       );
       return parsePack({
