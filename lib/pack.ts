@@ -18,7 +18,15 @@ const question = z
     references: z.array(source).optional(),
     prompt: prose,
     options: z
-      .array(z.strictObject({ text: prose, correct: z.boolean(), why: prose }))
+      .array(
+        z.strictObject({
+          text: prose,
+          correct: z.boolean(),
+          why: prose,
+          // Older notebooks have no labels. New imports require them in variety.ts.
+          conceptId: z.string().max(80).optional(),
+        }),
+      )
       .min(2)
       .max(8),
   })
