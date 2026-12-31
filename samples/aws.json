@@ -31,17 +31,20 @@
             {
               "text": "False negative.",
               "why": "That would be spam sent to the inbox.",
-              "correct": false
+              "correct": false,
+              "conceptId": "false-negative"
             },
             {
               "text": "False positive.",
               "why": "A legitimate email was wrongly marked as spam.",
-              "correct": true
+              "correct": true,
+              "conceptId": "false-positive"
             },
             {
               "text": "True negative.",
               "why": "The system would have left it in the inbox.",
-              "correct": false
+              "correct": false,
+              "conceptId": "true-negative"
             }
           ]
         }
@@ -71,17 +74,20 @@
             {
               "text": "Higher recall for fraud.",
               "why": "Recall measures how many fraud cases are caught.",
-              "correct": true
+              "correct": true,
+              "conceptId": "metric-recall"
             },
             {
               "text": "Higher overall accuracy alone.",
               "why": "A rare class can be missed despite high accuracy.",
-              "correct": false
+              "correct": false,
+              "conceptId": "metric-accuracy"
             },
             {
               "text": "Lower false positives alone.",
               "why": "This reduces false alarms but may miss more fraud.",
-              "correct": false
+              "correct": false,
+              "conceptId": "false-alarm-reduction"
             }
           ]
         }

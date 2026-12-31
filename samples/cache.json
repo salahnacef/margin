@@ -47,17 +47,20 @@
             {
               "text": "Read the database and cache the result.",
               "why": "The next request can use the cached copy.",
-              "correct": true
+              "correct": true,
+              "conceptId": "database-fallback"
             },
             {
               "text": "Return a 404 response.",
               "why": "A cache miss does not establish that the article is missing.",
-              "correct": false
+              "correct": false,
+              "conceptId": "missing-resource"
             },
             {
               "text": "Wait for the cache to refresh itself.",
               "why": "In cache-aside the application fills it.",
-              "correct": false
+              "correct": false,
+              "conceptId": "automatic-refresh"
             }
           ]
         }
@@ -87,17 +90,20 @@
             {
               "text": "A cache entry expired before the change.",
               "why": "An expired entry normally triggers a new read.",
-              "correct": false
+              "correct": false,
+              "conceptId": "expired-entry"
             },
             {
               "text": "An unexpired entry still holds the old price.",
               "why": "Without invalidation the old value can survive until expiry.",
-              "correct": true
+              "correct": true,
+              "conceptId": "stale-entry"
             },
             {
               "text": "The read missed the cache.",
               "why": "A miss should fetch the current underlying value.",
-              "correct": false
+              "correct": false,
+              "conceptId": "cache-miss"
             }
           ]
         }
@@ -127,17 +133,20 @@
             {
               "text": "Use a rate-limited fallback to the database.",
               "why": "The source of truth can serve reads if it has enough capacity.",
-              "correct": true
+              "correct": true,
+              "conceptId": "bounded-fallback"
             },
             {
               "text": "Treat every key as deleted.",
               "why": "The cache is a copy.",
-              "correct": false
+              "correct": false,
+              "conceptId": "delete-keys"
             },
             {
               "text": "Send unlimited retries.",
               "why": "Retry storms can overwhelm the service.",
-              "correct": false
+              "correct": false,
+              "conceptId": "unbounded-retry"
             }
           ]
         }

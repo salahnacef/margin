@@ -31,17 +31,20 @@
             {
               "text": "More overlap at a fixed chunk size.",
               "why": "More windows are needed to cover the same text.",
-              "correct": true
+              "correct": true,
+              "conceptId": "chunk-overlap"
             },
             {
               "text": "Adding more documents.",
               "why": "Additional content requires additional vectors.",
-              "correct": true
+              "correct": true,
+              "conceptId": "corpus-size"
             },
             {
               "text": "Returning fewer matches at query time.",
               "why": "Retrieval count does not resize the stored index.",
-              "correct": false
+              "correct": false,
+              "conceptId": "retrieval-count"
             }
           ]
         }
@@ -71,17 +74,20 @@
             {
               "text": "The answer length.",
               "why": "That affects generation after search.",
-              "correct": false
+              "correct": false,
+              "conceptId": "answer-length"
             },
             {
               "text": "Compatibility with the document vectors.",
               "why": "Equal vector lengths do not guarantee compatible meanings.",
-              "correct": true
+              "correct": true,
+              "conceptId": "embedding-compatibility"
             },
             {
               "text": "The chat theme.",
               "why": "Visual styling does not change vector search.",
-              "correct": false
+              "correct": false,
+              "conceptId": "interface-theme"
             }
           ]
         }
@@ -111,17 +117,20 @@
             {
               "text": "Document ingestion.",
               "why": "The passage is already indexed.",
-              "correct": false
+              "correct": false,
+              "conceptId": "ingestion"
             },
             {
               "text": "Prompt assembly and truncation.",
               "why": "Evidence must reach the model in its context window.",
-              "correct": true
+              "correct": true,
+              "conceptId": "context-truncation"
             },
             {
               "text": "Model training dates.",
               "why": "Retrieval provides evidence at request time.",
-              "correct": false
+              "correct": false,
+              "conceptId": "training-cutoff"
             }
           ]
         }

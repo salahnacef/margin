@@ -31,12 +31,14 @@
             {
               "text": "Reduce overlap.",
               "correct": true,
-              "why": "Fewer repeated tokens means fewer windows at the same chunk size."
+              "why": "Fewer repeated tokens means fewer windows at the same chunk size.",
+              "conceptId": "chunk-overlap"
             },
             {
-              "text": "Retrieve fewer results.",
+              "text": "Use fewer dimensions per embedding.",
               "correct": false,
-              "why": "That only affects queries."
+              "why": "Smaller vectors can save space but leave the repeated chunks intact.",
+              "conceptId": "embedding-dimension"
             }
           ]
         }

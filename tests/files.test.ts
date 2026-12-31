@@ -57,6 +57,7 @@ test("certification reports separate pending mistakes and recall from all submis
 });
 test("the first upload prompt explains the fields without embedding example lessons", () => {
   expect(authorPrompt).toContain("target");
+  expect(authorPrompt).toContain("at most one conceptId");
   expect(authorPrompt).toContain("boolean");
   expect(authorPrompt).not.toContain("{");
   expect(authorPrompt).not.toContain("Cache-aside");
