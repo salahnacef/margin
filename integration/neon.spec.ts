@@ -62,6 +62,20 @@ test("Neon saves a session, isolates users and rejects stale revisions", async (
             .replaceAll("CREATE TABLE", "CREATE TEMP TABLE")
             .replaceAll("REFERENCES margin_owners(id) ON DELETE CASCADE", ""),
         );
+        const lesson = parsePack(rag);
+        for (const card of lesson.cards)
+          for (const q of card.questions)
+            q.options.forEach((o, i) => (o.conceptId = card.id + "-" + i));
+        const file = { action: "lesson" as const, data: lesson };
+        expect(await writeCloud(db, "import", { revision: 0, file })).toBe(1);
+        const invalid = { ...file, data: { ...lesson, id: "repeat" } };
+        await expect(
+          writeCloud(db, "import", { revision: 1, file: invalid }),
+        ).rejects.toThrow();
+        expect(await readCloud(db, "import")).toMatchObject({
+          revision: 1,
+          study: { packs: [lesson] },
+        });
         const initial = await readCloud(db, "skip");
         const skipped = submit(
           { ...s, run: start("quiz", practice(s, s.topics)) },

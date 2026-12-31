@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { fresh, inspect, type Study } from "./study";
-import { applyChange, type Change } from "./snapshot";
+import { applyChange, type Write } from "./snapshot";
 import { correct, lookup } from "./study";
 type DB = NodePgDatabase;
 export async function readCloud(db: DB, owner: string) {
@@ -35,7 +35,7 @@ export async function readCloud(db: DB, owner: string) {
   };
 }
 export class InvalidChange extends Error {}
-export async function writeCloud(db: DB, owner: string, d: Change) {
+export async function writeCloud(db: DB, owner: string, d: Write) {
   return db.transaction(async (tx) => {
     const base = await readCloud(tx, owner);
     if (d.revision !== base.revision) return;
@@ -65,9 +65,9 @@ export async function writeCloud(db: DB, owner: string, d: Change) {
     SELECT ${owner},${kind},${i}::int+ord-1,value FROM jsonb_array_elements(${JSON.stringify(values.slice(i, i + 100))}::jsonb) WITH ORDINALITY t(value,ord)`);
       }
     }
-    if (base.legacy || d.packs) await save("lesson", packs);
+    if (base.legacy || "file" in d || d.packs) await save("lesson", packs);
     // Recompute grades from the stored keys. Clients never supply scores.
-    const from = base.legacy ? 0 : d.from;
+    const from = base.legacy || "file" in d ? 0 : d.from;
     const attempts: unknown[] = history.slice();
     for (let i = from; i < history.length; i++) {
       const a = history[i];

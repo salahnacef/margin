@@ -1,3 +1,4 @@
+import { previewFile, type FileRequest } from "./imports";
 import { inspect, type Study } from "./study";
 export type Snapshot = { revision: number; study: Study };
 export type Change = {
@@ -22,7 +23,15 @@ export function delta(base: Snapshot, next: Study): Change {
     ...(packs !== base.study.packs ? { packs } : {}),
   };
 }
-export function applyChange(base: Snapshot, d: Change) {
+export type Write = Change | { revision: number; file: FileRequest };
+export function applyChange(base: Snapshot, d: Write) {
+  if ("file" in d) {
+    if (base.revision !== d.revision) throw Error("Stale import");
+    const result = previewFile(base.study, d.file.data);
+    if (result.action !== d.file.action)
+      throw Error("Import confirmation changed");
+    return inspect(result.next);
+  }
   if (
     base.revision !== d.revision ||
     (d.from !== 0 && d.from !== base.study.history.length)

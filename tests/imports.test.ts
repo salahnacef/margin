@@ -1,3 +1,4 @@
+import { applyChange } from "../lib/snapshot";
 import { test, expect } from "vitest";
 import { previewFile } from "../lib/imports";
 import { fresh, start, submit, inspect } from "../lib/study";
@@ -61,16 +62,14 @@ test("AWS replacement preserves other grades, drops affected runs and cannot run
       ...l,
       cards: l.cards.map((c) => ({
         ...c,
-        questions: c.questions
-          .slice(0, 1)
-          .map((q) => ({
-            ...q,
-            options: q.options.map((o, i) => ({
-              ...o,
-              text: c.id + i,
-              conceptId: c.id + "-" + i,
-            })),
+        questions: c.questions.slice(0, 1).map((q) => ({
+          ...q,
+          options: q.options.map((o, i) => ({
+            ...o,
+            text: c.id + i,
+            conceptId: c.id + "-" + i,
           })),
+        })),
       })),
     })),
   };
@@ -106,4 +105,21 @@ test("AWS replacement preserves other grades, drops affected runs and cannot run
   expect(reset.history[0]).toMatchObject({ complete: true, item: b });
   expect(reset.run).toBeNull();
   expect(completed.history[0].complete).toBe(false);
+});
+test("rebuilds the preview at the saved revision and rejects a different operation", () => {
+  const base = { study: fresh(), revision: 2 };
+  const file = { action: "lesson" as const, data: labeled() };
+  expect(applyChange(base, { revision: 2, file }).packs).toEqual([file.data]);
+  expect(() => applyChange(base, { revision: 1, file })).toThrow("Stale");
+  expect(() =>
+    applyChange(base, {
+      revision: 2,
+      file: { ...file, action: "replace-aws" },
+    }),
+  ).toThrow("confirmation");
+  const legacy = labeled();
+  delete legacy.cards[0].questions[0].options[0].conceptId;
+  expect(() =>
+    applyChange(base, { revision: 2, file: { ...file, data: legacy } }),
+  ).toThrow(ImportIssues);
 });

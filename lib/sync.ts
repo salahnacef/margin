@@ -1,8 +1,12 @@
+import type { FileRequest } from "./imports";
 import { delta, type Snapshot } from "./snapshot";
 import type { Study } from "./study";
 
 export function sync(base: Snapshot, next: Study, account: string) {
   return upload(account, delta(base, next));
+}
+export function syncFile(revision: number, file: FileRequest, account: string) {
+  return upload(account, { revision, file });
 }
 export function restore(account: string, backup: Study) {
   return upload(account, { backup }, true);

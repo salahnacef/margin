@@ -81,8 +81,8 @@ export async function PUT(req: Request) {
     }
     if (
       !Number.isSafeInteger(d?.revision) ||
-      !Number.isSafeInteger(d.from) ||
-      !Array.isArray(d.append)
+      (!("file" in d) &&
+        (!Number.isSafeInteger(d.from) || !Array.isArray(d.append)))
     )
       throw new InvalidChange();
     const next = await writeCloud(db, id, d);
