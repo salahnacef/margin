@@ -81,6 +81,7 @@ export async function PUT(req: Request) {
     }
     if (
       !Number.isSafeInteger(d?.revision) ||
+      "packs" in d ||
       (!("file" in d) &&
         (!Number.isSafeInteger(d.from) || !Array.isArray(d.append)))
     )

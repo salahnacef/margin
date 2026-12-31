@@ -2,7 +2,9 @@ import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import aws from "../certifications/AWS-AI-Practitioner.json";
 import rag from "../samples/rag.json";
-import { fresh, start, practice } from "../lib/study";
+import { mergeBank } from "../lib/certification";
+import { plan } from "../lib/planner";
+import { fresh, start, practice, submit } from "../lib/study";
 import { parsePack } from "../lib/pack";
 import { btn, connect, person, synced, upload } from "./browser";
 async function confirm(page: Page) {
@@ -64,8 +66,16 @@ test("AWS cycle with paused session, exact counts, additive reimport and separat
   ).toBeLessThanOrEqual(page.viewportSize()!.width);
   await parent.fill("");
   await btn(page, "Agents and actions").click();
+  const desired = String(
+    Math.min(
+      5,
+      aws.lessons
+        .find((l) => l.lesson === "Agents and actions")!
+        .cards.flatMap((c) => c.questions).length,
+    ),
+  );
   const amount = page.getByLabel("Agents and actions questions");
-  await expect(amount).toHaveValue("5");
+  await expect(amount).toHaveValue(desired);
   await btn(page, "Start quiz").click();
   const question = await page.locator(".reader h1").innerText();
   const item = aws.lessons
@@ -77,7 +87,7 @@ test("AWS cycle with paused session, exact counts, additive reimport and separat
   await btn(page, "Pause").click();
   await synced(page);
   await page.reload();
-  await expect(amount).toHaveValue("5");
+  await expect(amount).toHaveValue(desired);
   await btn(page, /Resume quiz/).click();
   await expect(page.locator(".reader h1")).toHaveText(question);
   await expect(page.locator(".reader .references a").first()).toBeVisible();
@@ -117,7 +127,7 @@ test("AWS cycle with paused session, exact counts, additive reimport and separat
   await upload(page, full);
   await expect(page.locator(".preview")).toContainText("Nothing to add");
   await expect(btn(page, "Add to library")).toBeDisabled();
-  full.edition = "2";
+  full.edition = "3";
   const card = full.lessons.find(
     (l: { lesson: string }) => l.lesson === "Agents and actions",
   ).cards[0];
@@ -125,13 +135,18 @@ test("AWS cycle with paused session, exact counts, additive reimport and separat
     ...card.questions[0],
     id: "new-item",
     prompt: "Test addition",
+    options: card.questions[0].options.map((o: object, i: number) => ({
+      ...o,
+      text: "New choice " + i,
+      conceptId: "new-" + i,
+    })),
   });
   card.questions[0].prompt = "Conflicting revision";
   await upload(page, full);
   await expect(page.locator(".preview")).toContainText("1 conflict");
   await expect(page.locator(".preview")).toContainText("1 new question");
   await confirm(page);
-  await expect(amount).toHaveValue("5");
+  await expect(amount).toHaveValue(desired);
   await expect(btn(page, /Resume quiz/)).toBeVisible();
   await btn(page, "Library").click();
   expect(await get(page, "Performance CSV")).toEqual(performance);
@@ -171,8 +186,16 @@ test("chunked import beyond the former file limit survives reload", async ({
   page,
 }) => {
   const state = await local(page);
-  const lessons = Array.from({ length: 15 }, (_, i) =>
-    aws.lessons.map((l) => ({ ...l, id: l.id + "-" + i })),
+  const lessons = Array.from(
+    {
+      length: Math.ceil(4100000 / JSON.stringify(aws.lessons, null, 2).length),
+    },
+    (_, i) =>
+      aws.lessons.map((l) => ({
+        ...l,
+        subject: l.lesson + " " + i,
+        id: l.id + "-" + i,
+      })),
   ).flat();
   const large = { ...aws, lessons };
   expect(JSON.stringify(large, null, 2).length).toBeGreaterThan(4000000);
@@ -180,7 +203,11 @@ test("chunked import beyond the former file limit survives reload", async ({
     ...large,
     lessons: [
       ...lessons,
-      ...lessons.map((l) => ({ ...l, id: l.id + "-copy" })),
+      ...lessons.map((l) => ({
+        ...l,
+        subject: l.subject + " copy",
+        id: l.id + "-copy",
+      })),
     ],
   });
   await confirm(page);
@@ -203,4 +230,92 @@ test("interrupted upload offers backup and retries", async ({ page }) => {
   await btn(page, "Retry").click();
   await synced(page);
   expect(state.user.study.packs).toHaveLength(aws.lessons.length);
+});
+test("rejected imports and canceled AWS replacement keep the paused quiz intact", async ({
+  page,
+}, info) => {
+  const old = mergeBank([], { ...aws, edition: "1" }).packs;
+  for (const p of old)
+    for (const c of p.cards)
+      for (const q of c.questions)
+        for (const o of q.options) delete o.conceptId;
+  const s = fresh(old);
+  const u = person(submit({ ...s, run: start("quiz", plan(s).items) }, "skip"));
+  const before = structuredClone(u.study);
+  await connect(page, u);
+  await page.goto("/");
+  await btn(page, "Library").click();
+  const invalid = structuredClone(aws);
+  const card = invalid.lessons[0].cards[0];
+  card.questions.push({
+    ...card.questions[0],
+    id: "duplicate-options",
+    prompt: "Different question",
+  });
+  await upload(page, invalid);
+  await expect(page.getByLabel("Import issues")).toHaveValue(
+    /duplicate-options/,
+  );
+  await expect(btn(page, "Replace AWS bank")).toHaveCount(0);
+  await page.screenshot({
+    path: ".tmp/issues-" + info.project.name + ".png",
+    fullPage: true,
+  });
+  await upload(page, aws);
+  const backup = JSON.parse(await get(page, "Save backup first"));
+  expect(backup).toEqual(JSON.parse(JSON.stringify(before)));
+  await btn(page, "Replace AWS bank").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Your paused quiz will end.");
+  await page.screenshot({ path: ".tmp/replace-" + info.project.name + ".png" });
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  expect(u.revision).toBe(0);
+  expect(u.study).toEqual(before);
+  await btn(page, "Replace AWS bank").click();
+  await btn(page, "Replace and reset").click();
+  await expect(btn(page, "Start quiz")).toBeVisible();
+  await synced(page);
+  await page.reload();
+  await expect(btn(page, "Start quiz")).toBeVisible();
+  await expect(btn(page, /Resume quiz/)).toHaveCount(0);
+  expect(u.study.history).toHaveLength(0);
+  expect(u.study.run).toBeNull();
+  expect(u.study.packs).toEqual(mergeBank([], aws).packs);
+  await btn(page, "Library").click();
+  await upload(page, backup);
+  await page
+    .locator(".preview")
+    .getByRole("button", { name: "Restore backup" })
+    .click();
+  await dialog.getByRole("button", { name: "Restore backup" }).click();
+  await expect(btn(page, /Resume quiz/)).toBeVisible();
+  await synced(page);
+  expect(JSON.parse(JSON.stringify(u.study))).toEqual(backup);
+});
+test("stale AWS confirmation cannot overwrite a second device's progress", async ({
+  page,
+}) => {
+  const old = mergeBank([], { ...aws, edition: "1" }).packs;
+  delete old[0].cards[0].questions[0].options[0].conceptId;
+  const u = person(fresh(old));
+  await connect(page, u);
+  await page.goto("/");
+  await btn(page, "Library").click();
+  await upload(page, aws);
+  await btn(page, "Replace AWS bank").click();
+  const saved = submit(
+    { ...u.study, run: start("quiz", plan(u.study).items) },
+    "skip",
+  );
+  u.study = saved;
+  u.revision++;
+  await btn(page, "Replace and reset").click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "Another device",
+  );
+  expect(u.study).toEqual(saved);
+  await btn(page, "Cancel import").click();
+  await page.reload();
+  await btn(page, "Practice").click();
+  await expect(btn(page, /Resume quiz/)).toBeVisible();
 });

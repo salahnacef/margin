@@ -1,3 +1,5 @@
+import aws from "../certifications/AWS-AI-Practitioner.json";
+import { mergeBank, exportBank } from "../lib/certification";
 import { getProfile, chooseName, finishSetup } from "../lib/profile";
 import { readFile } from "node:fs/promises";
 import {
@@ -211,6 +213,44 @@ test("Neon saves a session, isolates users and rejects stale revisions", async (
         expect((await profile({ skip: true })).status).toBe(200);
         expect((await get("a")).status).toBe(403);
         expect((await (await get()).json()).study.packs).toHaveLength(0);
+        const put = async (value: unknown) =>
+          (await workspace.PUT(request("/api/study", "PUT", value))).status;
+        const legacyBank = mergeBank([], { ...aws, edition: "1" }).packs;
+        for (const p of legacyBank)
+          for (const c of p.cards)
+            for (const q of c.questions)
+              for (const o of q.options) delete o.conceptId;
+        const prior = fresh([...legacyBank, parsePack(rag)]);
+        const source = submit(
+          { ...prior, run: start("quiz", practice(prior, ["AWS"])) },
+          "skip",
+        );
+        expect(await put(delta({ revision: 0, study: fresh() }, source))).toBe(
+          400,
+        );
+        expect(
+          await put({ revision: 0, file: { action: "restore", data: source } }),
+        ).toBe(200);
+        const replacement = {
+          revision: 1,
+          file: { action: "replace-aws", data: aws },
+        };
+        expect(
+          await put({
+            ...replacement,
+            file: { ...replacement.file, action: "add" },
+          }),
+        ).toBe(400);
+        expect((await (await get()).json()).study.run).toEqual(source.run);
+        expect(await put(replacement)).toBe(200);
+        expect(await put(replacement)).toBe(409);
+        const updated = await (await get()).json();
+        expect(updated).toMatchObject({
+          revision: 2,
+          study: { history: [], run: null },
+        });
+        expect(updated.study.packs).toContainEqual(parsePack(rag));
+        expect(exportBank(updated.study.packs, aws.id)).toEqual(aws);
         signedIn = "a";
         for (let i = 1; i < finish.parts; i++)
           expect((await setup(part(i))).status).toBe(200);

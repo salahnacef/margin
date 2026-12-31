@@ -30,11 +30,15 @@ Two correct answers in separate quizzes mark a question as mastered. After two m
 | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
 | [Cache-aside reads](samples/cache.json)                                  | Trace a request across an application, a cache and a database.                |
 | [Retrieval-augmented generation](samples/rag.json)                       | Explore how chunking and embeddings affect retrieval.                         |
-| [AWS Certified AI Practitioner](certifications/AWS-AI-Practitioner.json) | Select from 41 subjects, 82 recall cards and 179 original practice questions. |
+| [AWS Certified AI Practitioner](certifications/AWS-AI-Practitioner.json) | Select from 41 subjects, 82 recall cards and 121 original practice questions. |
 
 For your own material, use **View required format** on the first upload screen. It gives you a prompt to use with your notes or a transcript in ChatGPT. Review the generated JSON before importing it. Margin doesn't send your notes or results to ChatGPT.
 
-For a certification, **Library** exports the complete question bank as JSON and your performance or unresolved weaknesses as CSV. Use the [follow-up prompts](study-prompts.md) to create another edition. Reimporting adds new material and flags conflicting IDs while preserving your answers.
+**Each answer choice needs a stable `conceptId`.** Give rewordings of the same idea the same ID. Within a subject, any two questions may share at most one answer concept, including wrong choices. Margin checks both the file and your existing questions. Missing IDs or repeated pairs reject the entire import. Use **Copy issues** to send the conflicts back for revision. Margin relies on consistent labels to recognize paraphrases.
+
+For a certification, **Library** exports the complete question bank as JSON and your performance or unresolved weaknesses as CSV. Use the [follow-up prompts](study-prompts.md) to create another edition. Routine updates add new material and flag conflicting IDs while preserving your answers.
+
+**Upgrading the original AWS bank** is a one-time exception. In **Library**, import the complete [second edition](certifications/AWS-AI-Practitioner.json), choose **Save backup first**, then **Replace AWS bank** → **Replace and reset**. This clears AWS attempts and ends a paused quiz containing AWS questions. Other lessons, their answers and unrelated quizzes stay intact. Older notebook backups still open through **Restore backup**.
 
 <details>
 <summary>AWS study sources</summary>

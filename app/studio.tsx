@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { LogOut } from "lucide-react";
 import { fresh, start, type Study } from "../lib/study";
-import { sync } from "../lib/sync";
+import type { FileRequest } from "../lib/imports";
+import { sync, syncFile } from "../lib/sync";
 import { download } from "../lib/files";
 import { ConfirmDialog, type Confirmation } from "./confirmation";
 import { NotebookSkeleton } from "./skeleton";
@@ -32,6 +33,7 @@ export function Studio({ account, signingOut, logout, lock, backup }: Props) {
   const [ready, setReady] = useState(false);
   const savedState = useRef<Snapshot>({ revision: -1, study: s });
   const waiting = useRef<Study | null>(null);
+  const file = useRef<FileRequest | null>(null);
   const busy = useRef(false);
   const main = useRef<HTMLElement>(null);
   const mounted = useRef(false);
@@ -117,10 +119,13 @@ export function Studio({ account, signingOut, logout, lock, backup }: Props) {
     if (busy.current) return;
     busy.current = true;
     saving(true);
+    if (file.current) publish(true);
     try {
       while (waiting.current && mounted.current) {
         const value: Study = waiting.current;
-        const res = await sync(savedState.current, value, account);
+        const res = file.current
+          ? await syncFile(savedState.current.revision, file.current, account)
+          : await sync(savedState.current, value, account);
         if (!mounted.current) return;
         if (res.status === 401 || res.status === 403) {
           waiting.current = null;
@@ -129,9 +134,11 @@ export function Studio({ account, signingOut, logout, lock, backup }: Props) {
         }
         if (!res.ok) {
           warn(
-            res.status === 409
-              ? "Another device saved changes. Back up this copy before reloading."
-              : "Changes are not synced. Retry or back up this copy.",
+            res.status === 400 && file.current
+              ? "This file failed validation. Your notebook hasn’t changed."
+              : res.status === 409
+                ? "Another device saved changes. Back up this copy before reloading."
+                : "Changes are not synced. Retry or back up this copy.",
           );
           return;
         }
@@ -139,6 +146,11 @@ export function Studio({ account, signingOut, logout, lock, backup }: Props) {
           revision: (await res.json()).revision,
           study: value,
         };
+        if (file.current) {
+          file.current = null;
+          set(value);
+          go("Practice");
+        }
         if (waiting.current === value) waiting.current = null;
       }
       warn("");
@@ -150,9 +162,15 @@ export function Studio({ account, signingOut, logout, lock, backup }: Props) {
       publish(false);
     }
   }
+  function importFile(value: Study, request: FileRequest) {
+    if (waiting.current || busy.current) return;
+    file.current = request;
+    waiting.current = value;
+    void flush();
+  }
   function update(value: Study) {
     set(value);
-    if (value.packs !== s.packs) publish(true);
+
     waiting.current = value;
     void flush();
   }
@@ -236,14 +254,29 @@ export function Studio({ account, signingOut, logout, lock, backup }: Props) {
         </div>
       </header>
       <main ref={main} tabIndex={-1} className="wrap">
-        {error && (
+        {error && !publishing && (
           <div className="actions error" role="alert">
             {error}
             {ready && (
               <>
-                <button type="button" onClick={() => update(s)}>
+                <button
+                  type="button"
+                  onClick={() => (file.current ? void flush() : update(s))}
+                >
                   Retry
                 </button>
+                {file.current && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      waiting.current = null;
+                      file.current = null;
+                      warn("");
+                    }}
+                  >
+                    Cancel import
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() =>
@@ -262,7 +295,8 @@ export function Studio({ account, signingOut, logout, lock, backup }: Props) {
         {loading ? (
           <NotebookSkeleton publishing={publishing} />
         ) : (
-          ready && (
+          ready &&
+          !file.current && (
             <>
               {tab === "Practice" && !!s.packs.length && <Home {...controls} />}
 
@@ -271,7 +305,11 @@ export function Studio({ account, signingOut, logout, lock, backup }: Props) {
                 <Revise {...controls} packId={board[0]} cardId={board[1]} />
               )}
               {(tab === "Library" || !s.packs.length) && (
-                <Library {...controls} />
+                <Library
+                  {...controls}
+                  importFile={importFile}
+                  pending={pending || !!waiting.current}
+                />
               )}
               {backup && (
                 <button

@@ -1,11 +1,11 @@
 import { FileSkeleton, Spinner } from "./skeleton";
 import { useState } from "react";
 import { FileUp, Download, Copy } from "lucide-react";
-import { parsePack, addPack, type Pack } from "../lib/pack";
-import { recoverNotebook as inspect } from "../lib/recovery";
+import { previewFile, type Preview, type FileRequest } from "../lib/imports";
+import { ImportIssues } from "../lib/variety";
 import { type Study } from "../lib/study";
-import { mergeBank, exportBank } from "../lib/certification";
-import { plan, subject } from "../lib/planner";
+import { exportBank } from "../lib/certification";
+
 import { certCsv, authorPrompt, download, csv } from "../lib/files";
 import { type Controls, count } from "./ui";
 
@@ -39,12 +39,16 @@ function Prompt({ text, label }: { text: string; label: string }) {
     </details>
   );
 }
-type Preview =
-  | { restore: Study }
-  | { pack: Pack }
-  | { edition: ReturnType<typeof mergeBank>; base: Pack[] };
-export function Library({ s, update, go, ask }: Controls) {
-  const [preview, setPreview] = useState<Preview>();
+type Props = Controls & {
+  importFile: (next: Study, request: FileRequest) => void;
+  pending: boolean;
+};
+export function Library({ s, ask, importFile, pending }: Props) {
+  const [preview, setPreview] = useState<
+    Preview & { base: Study; data: unknown }
+  >();
+  const [copied, setCopied] = useState(false);
+  const [issues, setIssues] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const banks = new Map(
@@ -55,21 +59,17 @@ export function Library({ s, update, go, ask }: Controls) {
   async function read(file: File) {
     setPreview(undefined);
     setError("");
+    setIssues([]);
+    setCopied(false);
     setBusy(true);
     try {
       const raw = JSON.parse(await file.text());
-      if (raw?.format === "margin-1") {
-        setPreview({ restore: inspect(raw) });
-        return;
-      }
-      if (raw?.version === 2) {
-        setPreview({ edition: mergeBank(s.packs, raw), base: s.packs });
-        return;
-      }
-      const pack = parsePack(raw);
-      addPack(s.packs, pack);
-      setPreview({ pack });
+      setPreview({ ...previewFile(s, raw), base: s, data: raw });
     } catch (e) {
+      if (e instanceof ImportIssues) {
+        setIssues(e.issues);
+        return;
+      }
       setError(
         e instanceof SyntaxError
           ? "This file contains invalid JSON. Export a JSON study pack, not a CSV."
@@ -82,75 +82,50 @@ export function Library({ s, update, go, ask }: Controls) {
     }
   }
   function confirmImport() {
-    if (!preview) return;
-    if ("edition" in preview) {
-      if (preview.base !== s.packs) {
-        setPreview(undefined);
-        setError(
-          "Your library changed. Choose the file again to review additions.",
-        );
-        return;
-      }
-      const { bank, packs, added } = preview.edition;
-      ask({
-        title: "Add " + bank.title + "?",
-        detail:
-          count(added, "new question") +
-          " will be added. Existing material, answers and paused sessions stay in place.",
-        action: "Import certification",
-        accept: () => {
-          const first = packs[0];
-          update({
-            ...s,
-            packs,
-            topics: s.packs.length ? s.topics : [first.topic],
-            counts: s.packs.length
-              ? plan(s).selected
-              : {
-                  [subject(first)]: Math.min(
-                    5,
-                    first.cards.reduce((n, c) => n + c.questions.length, 0),
-                  ),
-                },
-          });
-          setPreview(undefined);
-          go("Practice");
-        },
-      });
+    if (!preview || pending) return;
+    if (preview.base !== s) {
+      setPreview(undefined);
+      setError("Your notebook changed. Choose the file again.");
       return;
     }
-    if ("restore" in preview) {
-      ask({
-        title: "Restore this backup?",
-        detail:
-          "This replaces your lessons, answer history and current session. Changes made since the backup will be lost.",
-        action: "Restore backup",
-        accept: () => {
-          update(preview.restore);
-          setPreview(undefined);
-          go("Practice");
-        },
-      });
-      return;
-    } else {
-      const { pack } = preview;
-      // Another device may have updated the library while the preview was open.
-      let library: Pack[];
-      try {
-        library = addPack(s.packs, pack);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Preview has expired.");
-        setPreview(undefined);
-        return;
-      }
-      update({
-        ...s,
-        packs: library,
-        topics: s.topics.length ? s.topics : [pack.topic],
-      });
-      go("Practice");
+    const accept = () =>
+      importFile(preview.next, { action: preview.action, data: preview.data });
+    switch (preview.action) {
+      case "lesson":
+        accept();
+        break;
+      case "restore":
+        ask({
+          title: "Restore this backup?",
+          detail:
+            "This replaces your lessons, answer history and current session. Changes made since the backup will be lost.",
+          action: "Restore backup",
+          accept,
+        });
+        break;
+      case "add":
+        ask({
+          title: "Add " + preview.edition.bank.title + "?",
+          detail:
+            count(preview.edition.added, "new question") +
+            " will be added. Existing material, answers and paused sessions stay in place.",
+          action: "Import certification",
+          accept,
+        });
+        break;
+      case "replace-aws":
+        ask({
+          title: "Replace AWS AI Practitioner?",
+          detail:
+            "You’ll replace this question bank and clear " +
+            count(preview.removed, "past answer") +
+            "." +
+            (preview.discard ? " Your paused quiz will end." : "") +
+            " Answers from other banks stay in your history.",
+          action: "Replace and reset",
+          accept,
+        });
     }
-    setPreview(undefined);
   }
   return (
     <>
@@ -166,7 +141,7 @@ export function Library({ s, update, go, ask }: Controls) {
             type="file"
             accept=".json,application/json"
             aria-label="Import JSON"
-            disabled={busy}
+            disabled={busy || pending}
             onChange={(e) => {
               const file = e.target.files?.[0];
               e.target.value = "";
@@ -183,6 +158,40 @@ export function Library({ s, update, go, ask }: Controls) {
           {error}
         </p>
       )}
+      {!!issues.length && (
+        <section className="preview">
+          <h2 role="alert">Check the answer choices</h2>
+          <p>
+            Nothing was imported. Give each option a concept ID and share at
+            most one concept per question pair in a subject.
+          </p>
+          <details open>
+            <summary>{count(issues.length, "issue")}</summary>
+            <button
+              className="link"
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(issues.join("\n"));
+                  setError("");
+                  setCopied(true);
+                } catch {
+                  setError("Select the issues below to copy them.");
+                }
+              }}
+            >
+              <Copy />
+              {copied ? "Copied" : "Copy issues"}
+            </button>
+            <textarea
+              readOnly
+              aria-label="Import issues"
+              value={issues.join("\n")}
+              onFocus={(e) => e.target.select()}
+            />
+          </details>
+        </section>
+      )}
       {busy && (
         <div className="preview">
           <FileSkeleton label="Reading study file" />
@@ -190,21 +199,51 @@ export function Library({ s, update, go, ask }: Controls) {
       )}
       {preview && (
         <section className="preview">
-          {"edition" in preview ? (
+          {preview.edition !== undefined ? (
             <>
               <h2>{preview.edition.bank.title}</h2>
               <p>
                 Edition {preview.edition.bank.edition} ·{" "}
                 {count(preview.edition.bank.lessons.length, "lesson")}
               </p>
-              <p>
-                {preview.edition.changed
-                  ? count(preview.edition.cards, "new card") +
-                    " · " +
-                    count(preview.edition.added, "new question")
-                  : "Nothing to add."}{" "}
-                · {count(preview.edition.duplicates, "unchanged question")}
-              </p>
+              {preview.action === "replace-aws" ? (
+                <>
+                  <p>
+                    {count(preview.edition.added, "question")} will replace your
+                    AWS bank. This clears{" "}
+                    {count(preview.removed, "past answer")}.
+                    {preview.discard ? " Your paused quiz will end." : ""} Other
+                    banks keep their answers.
+                  </p>
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() =>
+                      download(
+                        "margin-before-replacement.json",
+                        JSON.stringify(s),
+                      )
+                    }
+                  >
+                    <Download /> Save backup first
+                  </button>
+                </>
+              ) : (
+                <p>
+                  {preview.edition.changed
+                    ? count(preview.edition.cards, "new card") +
+                      " · " +
+                      count(preview.edition.added, "new question")
+                    : "Nothing to add."}{" "}
+                  · {count(preview.edition.duplicates, "unchanged question")}
+                </p>
+              )}
+              {!!preview.edition.labeled && (
+                <p>
+                  {count(preview.edition.labeled, "existing question")} will be
+                  updated with concept IDs.
+                </p>
+              )}
               {preview.edition.conflicts.length > 0 && (
                 <details>
                   <summary>
@@ -217,13 +256,13 @@ export function Library({ s, update, go, ask }: Controls) {
                 </details>
               )}
             </>
-          ) : "restore" in preview ? (
+          ) : preview.action === "restore" ? (
             <>
               <h2>Restore backup</h2>
               <p>
-                {count(preview.restore.packs.length, "lesson")} and{" "}
-                {count(preview.restore.history.length, "answer")} will replace
-                your current library.
+                {count(preview.next.packs.length, "lesson")} and{" "}
+                {count(preview.next.history.length, "answer")} will replace your
+                current library.
               </p>
             </>
           ) : (
@@ -254,10 +293,17 @@ export function Library({ s, update, go, ask }: Controls) {
             <button
               type="button"
               className="primary"
-              disabled={"edition" in preview && !preview.edition.changed}
+              disabled={
+                pending ||
+                (preview.edition !== undefined && !preview.edition.changed)
+              }
               onClick={confirmImport}
             >
-              {"restore" in preview ? "Restore backup" : "Add to library"}
+              {preview.action === "restore"
+                ? "Restore backup"
+                : preview.action === "replace-aws"
+                  ? "Replace AWS bank"
+                  : "Add to library"}
             </button>
             <button type="button" onClick={() => setPreview(undefined)}>
               Cancel

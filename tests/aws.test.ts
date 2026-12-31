@@ -1,3 +1,4 @@
+import { checkChoices } from "../lib/variety";
 import { test, expect } from "vitest";
 import bank from "../certifications/AWS-AI-Practitioner.json";
 import { mergeBank, exportBank } from "../lib/certification";
@@ -6,6 +7,8 @@ import { fresh, correct, lookup } from "../lib/study";
 
 test("AWS edition has distinct sourced scenarios and all AIF-C01 objectives", () => {
   const { packs, added } = mergeBank([], bank);
+  checkChoices(packs);
+  expect(packs.length).toBeGreaterThanOrEqual(41);
   expect(exportBank(packs, bank.id)).toEqual(bank);
   expect(mergeBank(packs, bank).duplicates).toBe(added);
   const state = fresh(packs);
